@@ -147,7 +147,7 @@ const formatValidity = (coupon) => {
         }
         return expiry || start || '-';
     } else if (coupon.validity_type === 'days_after_claim') {
-        return `${coupon.days_after_claim || 0} ${t('days')} ${t('valid_for_days_after_claim', { days: coupon.days_after_claim || 0 })}`;
+        return `${coupon.validity_days || 0} ${t('days')} ${t('valid_for_days_after_claim', { days: coupon.validity_days || 0 })}`;
     }
     return '-';
 };

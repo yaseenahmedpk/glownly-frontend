@@ -59,7 +59,7 @@ const formatValidity = (item) => {
         }
         return expiry || start || '-';
     } else if (item.validity_type === 'days_after_claim') {
-        return `${item.days_after_claim || 0} ${t('days')}`;
+        return `${item.validity_days || 0} ${t('days')}`;
     }
     return '-';
 };

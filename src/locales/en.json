@@ -516,7 +516,8 @@
       "general": "General",
       "welcome": "Welcome",
       "campaign": "Campaign",
-      "promotional": "Promotional"
+      "promotional": "Promotional",
+      "rewards": "Rewards"
     },
     "select_coupon_type": "Select coupon type",
     "discount_type": "Discount Type",

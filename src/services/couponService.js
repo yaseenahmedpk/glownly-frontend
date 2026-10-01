@@ -16,6 +16,9 @@ export const getCoupons = (filter = {}) => {
 export const getCoupon = (id) =>
   API.get(`/v1/coupons/${id}`);
 
+export const getCouponDetails = (couponId) =>
+  API.get(`/v1/coupons-details/${couponId}`);
+
 export const storeCoupon = (data) =>
   API.post("/v1/coupons", data);
 

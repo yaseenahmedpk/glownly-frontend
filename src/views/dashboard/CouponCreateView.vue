@@ -2,7 +2,7 @@
 import { ref, onMounted, computed, watch, nextTick } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import {
-    getCoupon,
+    getCouponDetails,
     storeCoupon,
     updateCoupon,
 } from "../../services/couponService";
@@ -42,7 +42,7 @@ const formData = ref({
     start_time: '00:00',
     expiry_date: '',
     expiry_time: '23:59',
-    days_after_claim: 30,
+    validity_days: 30,
     usage_limit: '',
     uses_per_customer: 1,
     status: 'draft',
@@ -62,6 +62,7 @@ const couponTypeOptions = [
     { value: 'welcome', label: t('coupon_types.welcome') },
     { value: 'campaign', label: t('coupon_types.campaign') },
     { value: 'promotional', label: t('coupon_types.promotional') },
+    { value: 'rewards', label: t('coupon_types.rewards') },
 ];
 
 const discountTypeOptions = [
@@ -125,34 +126,31 @@ const fetchBusinesses = async () => {
 const fetchCoupon = async (id) => {
     try {
         loading.value = true;
-        const response = await getCoupon(id);
-        const raw = Array.isArray(response.data)
-            ? response.data[0]
-            : (response.data.data ? response.data.data[0] : response.data);
-        const data = raw || {};
+        const response = await getCouponDetails(id);
+        const data = (response.data && response.data.data) ? response.data.data : (response.data || {});
         formData.value = {
             title: data.title || '',
             description: data.description || '',
-            code: data.code || data.coupon_code || '',
+            code: data.coupon_code || '',
             coupon_type: data.coupon_type || 'general',
             discount_type: data.discount_type || 'percentage',
             discount_value: data.discount_value || '',
-            max_discount_amount: data.max_discount_amount || data.maximum_discount_amount || '',
-            minimum_purchase: data.minimum_purchase || data.minimum_purchase_amount || '',
+            max_discount_amount: data.maximum_discount_amount || '',
+            minimum_purchase: data.minimum_purchase_amount || '',
             availability_type: data.availability_type || 'owner_all_branches',
-            branch_ids: data.branch_ids || [],
-            business_ids: data.business_ids || [],
+            branch_ids: data.targets?.map(t => t.id) || [],
+            business_ids: [],
             eligibility_type: data.eligibility_type || 'all',
             validity_type: data.validity_type || 'fixed_dates',
             start_date: data.starts_at ? data.starts_at.slice(0, 10) : '',
             start_time: data.starts_at ? data.starts_at.slice(11, 16) : '00:00',
             expiry_date: data.expires_at ? data.expires_at.slice(0, 10) : '',
             expiry_time: data.expires_at ? data.expires_at.slice(11, 16) : '23:59',
-            days_after_claim: data.days_after_claim || data.validity_days || 30,
+            validity_days: data.validity_days || 30,
             usage_limit: data.usage_limit || '',
-            uses_per_customer: data.uses_per_customer || data.usage_limit_per_customer || 1,
+            uses_per_customer: data.usage_limit_per_customer || 1,
             status: data.status || 'draft',
-            is_platform_coupon: data.is_platform_coupon || false,
+            is_platform_coupon: false,
         };
     } catch (error) {
         showErrorAlert(handleApiError(error, t));
@@ -218,7 +216,7 @@ const saveCoupon = async () => {
         }
         payload.usage_limit_per_customer = parseInt(payload.uses_per_customer);
         delete payload.uses_per_customer;
-        payload.days_after_claim = parseInt(payload.days_after_claim);
+        payload.validity_days = parseInt(payload.validity_days);
         payload.business_id = authStore.company?.id;
 
         if (payload.validity_type === 'fixed_dates') {
@@ -454,8 +452,8 @@ onMounted(async () => {
                                             </select>
                                         </div>
                                         <div class="col-md-6" v-if="formData.validity_type === 'days_after_claim'">
-                                            <label class="form-label">{{ $t('valid_for_days_after_claim', { days: formData.days_after_claim }) }}</label>
-                                             <input type="number" class="form-control" v-model="formData.days_after_claim" min="1" :disabled="isEditing && isPlatformCoupon && !isRemakenAdmin" />
+                                            <label class="form-label">{{ $t('valid_for_days_after_claim', { days: formData.validity_days }) }}</label>
+                                             <input type="number" class="form-control" v-model="formData.validity_days" min="1" :disabled="isEditing && isPlatformCoupon && !isRemakenAdmin" />
                                         </div>
                                         <template v-if="formData.validity_type === 'fixed_dates'">
                                             <div class="col-md-6">
