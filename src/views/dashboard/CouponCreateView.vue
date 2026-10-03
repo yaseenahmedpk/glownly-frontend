@@ -10,6 +10,7 @@ import { getBranches } from "../../services/branchService";
 import { getBusinesses } from "../../services/businessService";
 import { handleApiError } from '../../helpers/handleApiError'
 import { showErrorAlert } from '../../helpers/swal'
+import Swal from "sweetalert2";
 import { useToast } from '../../helpers/useToast'
 import { useI18n } from 'vue-i18n'
 import { hasPermission } from "../../helpers/authHelper";
@@ -196,9 +197,29 @@ const validateForm = () => {
 const saveCoupon = async () => {
     if (!validateForm()) return;
 
+    const result = await Swal.fire({
+        title: 'Send notification?',
+        text: 'Do you want to send this coupon notification to all customers?',
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonText: 'Yes',
+        cancelButtonText: 'No',
+    });
+
+    if (result.isConfirmed) {
+        // Yes selected
+        await saveCouponPayload(true);
+    } else if (result.dismiss === Swal.DismissReason.cancel) {
+        // No selected
+        await saveCouponPayload(false);
+    }
+};
+
+const saveCouponPayload = async (sendNotification) => {
     try {
         loading.value = true;
         const payload = { ...formData.value };
+        payload.send_notification_to_customer = sendNotification;
 
         if (payload.discount_value) {
             payload.discount_value = parseFloat(payload.discount_value);

@@ -9,6 +9,7 @@ import EmailVerificationView from "../views/EmailVerificationView.vue";
 import AccountVerificationChecker from "../views/AccountVerificationChecker.vue";
 import DashboardLayout from "../layouts/DashboardLayout.vue";
 import StaffInvitationView from "../views/StaffInvitationView.vue";
+import CustomerReferralView from "../views/CustomerReferralView.vue";
 import { useAuthStore } from "../stores/authStore";
 import { hasPermission } from "../helpers/authHelper";
 
@@ -23,6 +24,7 @@ const routes = [
   { path: "/verify-email", component: EmailVerificationView },
   { path: "/account-verification", component: AccountVerificationChecker },
   { path: "/i/:token", component: StaffInvitationView, name: "StaffInvitation" },
+  { path: "/r/:token", component: CustomerReferralView, name: "CustomerReferral" },
   {
     path: "/business-selection",
     name: "BusinessSelection",
