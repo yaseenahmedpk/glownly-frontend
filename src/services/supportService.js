@@ -9,5 +9,5 @@ export const getConversationMessages = (conversationId) =>
 export const sendMessage = (conversationId, data) =>
   API.post(`/v1/conversations/${conversationId}/messages`, data);
 
-export const markAsRead = (conversationId) =>
-  API.put(`/v1/conversations/${conversationId}/read`);
+export const markAsRead = (conversationId, data) =>
+  API.post(`/v1/conversations/${conversationId}/read`, data);
