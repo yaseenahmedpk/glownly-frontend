@@ -116,11 +116,16 @@ const routes = [
            name: "CouponEdit",
            component: () => import("../views/dashboard/CouponCreateView.vue"),
         },
-           {
-              path: "/advertisements",
-              name: "Advertisements",
-              component: () => import("../views/dashboard/AdvertisementsView.vue"),
-           },
+        {
+           path: "/advertisements",
+           name: "Advertisements",
+           component: () => import("../views/dashboard/AdvertisementsView.vue"),
+        },
+         {
+            path: "/support-chat",
+            name: "SupportChat",
+            component: () => import("../views/dashboard/SupportChatView.vue"),
+         },
            {
               path: "/businesses",
               name: "Businesses",

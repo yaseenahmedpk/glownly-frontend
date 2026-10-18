@@ -27,6 +27,7 @@ const isBusinessesActive = computed(() => route.name === 'Businesses')
 const isAdvertisementsActive = computed(() => route.name === 'Advertisements')
 const isMarketingOpen = computed(() => ['Coupons', 'CouponCreate', 'CouponDetails', 'CouponEdit'].includes(route.name))
 const isCouponsActive = computed(() => route.name === 'Coupons')
+const isSupportActive = computed(() => route.name === 'SupportChat')
 const isStaffActive = computed(() => route.name === 'Staff')
 const isReportsOpen = computed(() => ['AttendanceReport', 'PayrollReport'].includes(route.name))
 const isAttendanceActive = computed(() => route.name === 'AttendanceReport')
@@ -271,6 +272,40 @@ const companyName = computed(() => {
                                                 d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
                                         </svg>
                                     </i><span class="">{{ $t('coupons') }}</span>
+                                </RouterLink>
+                            </li>
+                        </ul>
+                     </li>
+                    <li :class="['sidebar-layout', { active: isSupportActive }]"
+                        v-if="hasPermission('can_access_owner_dashboard')">
+                        <a href="#support" :class="['svg-icon', { collapsed: !isSupportActive }]" data-toggle="collapse"
+                            :aria-expanded="isSupportActive">
+                            <i>
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                                    stroke-width="1.5" stroke="currentColor" class="size-6">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 118 0Z" />
+                                </svg>
+                            </i>
+                            <span class="ml-2">{{ $t('support') }}</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="svg-icon iq-arrow-right arrow-active"
+                                width="15" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M9 5l7 7-7 7" />
+                            </svg>
+                        </a>
+                        <ul id="support" :class="['submenu', 'collapse', { show: isSupportActive }]"
+                            data-parent="#iq-sidebar-toggle">
+                            <li :class="['sidebar-layout', { active: isSupportActive }]"
+                                v-if="hasPermission('can_access_owner_dashboard')">
+                                <RouterLink to="/support-chat" :class="['svg-icon', { active: isSupportActive }]">
+                                    <i class="">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="18" fill="none"
+                                            viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                                        </svg>
+                                    </i><span class="">{{ $t('chat') }}</span>
                                 </RouterLink>
                             </li>
                         </ul>
