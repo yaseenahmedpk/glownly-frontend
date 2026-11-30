@@ -704,6 +704,20 @@ const getConversationTime = (conv) => {
   return conv.last_message_at || conv.updated_at || conv.created_at
 }
 
+/**
+ * The support inbox mixes threads opened by customers and by business users.
+ * `ConversationService::getOrCreateSupportConversation()` stores the requester's
+ * `getBusinessId()` (staff member business or owner's `user_business` row) on the
+ * conversation, so a missing business id means the requester has no business
+ * attached — i.e. a customer.
+ */
+const getConversationBusinessId = (conv) => conv?.business_id ?? conv?.business?.id ?? null
+
+const isStaffConversation = (conv) => Boolean(getConversationBusinessId(conv))
+
+const getConversationPartyLabel = (conv) =>
+  isStaffConversation(conv) ? t('staff') : t('customer')
+
 /* -------------------------------------------------------------------------
  * User / business details
  * The agent conversation endpoint eager-loads `participants.user` (the full
@@ -912,7 +926,15 @@ onUnmounted(() => {
                       </svg>
                     </button>
                   </div>
-                  <small class="conversation-time text-muted">{{ formatTime(getConversationTime(conversation) || conversation.updated_at || conversation.created_at) }}</small>
+                  <div class="conversation-meta">
+                    <span
+                      class="conversation-role-badge"
+                      :class="isStaffConversation(conversation) ? 'is-staff' : 'is-customer'"
+                    >
+                      {{ getConversationPartyLabel(conversation) }}
+                    </span>
+                    <small class="conversation-time text-muted">{{ formatTime(getConversationTime(conversation) || conversation.updated_at || conversation.created_at) }}</small>
+                  </div>
                 </div>
                 <div class="conversation-preview d-flex justify-content-between align-items-center">
                   <p class="conversation-last-message mb-0 text-truncate">{{ getLastMessage(conversation) }}</p>
@@ -1397,10 +1419,44 @@ onUnmounted(() => {
   border-radius: 50%;
 }
 
+/* Right-hand meta column: role badge stacked above the timestamp */
+.conversation-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex-shrink: 0;
+  margin-left: 8px;
+}
+
+.conversation-role-badge {
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 1px 6px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  white-space: nowrap;
+}
+
+/* No business id on the conversation => the requester is a customer */
+.conversation-role-badge.is-customer {
+  color: #495057;
+  background: #eef1f5;
+  border-color: #e2e6ea;
+}
+
+.conversation-role-badge.is-staff {
+  color: #7b5aa6;
+  background: #f0e7fa;
+  border-color: #e3d3f2;
+}
+
 .conversation-time {
   font-size: 11px;
   flex-shrink: 0;
-  margin-left: 8px;
 }
 
 .conversation-preview {

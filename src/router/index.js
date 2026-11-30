@@ -125,6 +125,12 @@ const routes = [
             path: "/support-chat",
             name: "SupportChat",
             component: () => import("../views/dashboard/SupportChatView.vue"),
+            // The agent inbox requires both support-chat permissions (see
+            // ConversationService::canAccessSupportInbox on the API).
+            meta: {
+              requiresAuth: true,
+              permissions: ["can_access_support_chat", "can_give_support"],
+            },
          },
            {
               path: "/businesses",
@@ -142,6 +148,12 @@ const routes = [
              name: "PayrollReport",
              component: () => import("../views/dashboard/PayrollReportView.vue"),
              meta: { requiresAuth: true, permission: "can_access_staff_payroll_report" },
+          },
+          {
+             path: "/web-cms/blogs",
+             name: "Blogs",
+             component: () => import("../views/dashboard/BlogsView.vue"),
+             meta: { requiresAuth: true, permission: "can_access_blog" },
           },
        ],
   },
@@ -164,6 +176,18 @@ router.beforeEach((to, from) => {
   }
 
   if (to.meta.permission && !hasPermission(to.meta.permission)) {
+    return "/dashboard";
+  }
+
+  // Routes that require more than one permission (all must be granted).
+  const requiredPermissions = Array.isArray(to.meta.permissions)
+    ? to.meta.permissions
+    : [];
+
+  if (
+    requiredPermissions.length > 0 &&
+    !requiredPermissions.every((permission) => hasPermission(permission))
+  ) {
     return "/dashboard";
   }
 

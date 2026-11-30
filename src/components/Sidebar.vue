@@ -32,6 +32,12 @@ const isStaffActive = computed(() => route.name === 'Staff')
 const isReportsOpen = computed(() => ['AttendanceReport', 'PayrollReport'].includes(route.name))
 const isAttendanceActive = computed(() => route.name === 'AttendanceReport')
 const isPayrollActive = computed(() => route.name === 'PayrollReport')
+const isBlogsActive = computed(() => route.name === 'Blogs')
+
+// Mirrors ConversationService::canAccessSupportInbox: both permissions are required.
+const canAccessSupportChat = computed(() =>
+    hasPermission('can_access_support_chat') && hasPermission('can_give_support')
+)
 
 const companyLogo = computed(() => {
     return company.value?.business_logo_url ? company.value?.business_logo_url : defaultLogo
@@ -277,7 +283,7 @@ const companyName = computed(() => {
                         </ul>
                      </li>
                     <li :class="['sidebar-layout', { active: isSupportActive }]"
-                        v-if="hasPermission('can_access_owner_dashboard')">
+                        v-if="canAccessSupportChat">
                         <a href="#support" :class="['svg-icon', { collapsed: !isSupportActive }]" data-toggle="collapse"
                             :aria-expanded="isSupportActive">
                             <i>
@@ -297,7 +303,7 @@ const companyName = computed(() => {
                         <ul id="support" :class="['submenu', 'collapse', { show: isSupportActive }]"
                             data-parent="#iq-sidebar-toggle">
                             <li :class="['sidebar-layout', { active: isSupportActive }]"
-                                v-if="hasPermission('can_access_owner_dashboard')">
+                                v-if="canAccessSupportChat">
                                 <RouterLink to="/support-chat" :class="['svg-icon', { active: isSupportActive }]">
                                     <i class="">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="18" fill="none"
@@ -306,6 +312,40 @@ const companyName = computed(() => {
                                                 d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
                                         </svg>
                                     </i><span class="">{{ $t('chat') }}</span>
+                                </RouterLink>
+                            </li>
+                        </ul>
+                    </li>
+                    <li :class="['sidebar-layout', { active: isBlogsActive }]"
+                        v-if="hasPermission('can_access_web_cms_navigation')">
+                        <a href="#web_cms" :class="['svg-icon', { collapsed: !isBlogsActive }]" data-toggle="collapse"
+                            :aria-expanded="isBlogsActive">
+                            <i>
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                                    stroke-width="1.5" stroke="currentColor" class="size-6">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M12 21a9.004 9.004 0 0 0 8.716-6.747M12 21a9.004 9.004 0 0 1-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 0 1 7.843 4.582M12 3a8.997 8.997 0 0 0-7.843 4.582m15.686 0A11.953 11.953 0 0 1 12 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0 1 21 12c0 .778-.099 1.533-.284 2.253M3 12a8.96 8.96 0 0 1 .284-4.418" />
+                                </svg>
+                            </i>
+                            <span class="ml-2">{{ $t('web_cms') }}</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="svg-icon iq-arrow-right arrow-active"
+                                width="15" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M9 5l7 7-7 7" />
+                            </svg>
+                        </a>
+                        <ul id="web_cms" :class="['submenu', 'collapse', { show: isBlogsActive }]"
+                            data-parent="#iq-sidebar-toggle">
+                            <li :class="['sidebar-layout', { active: isBlogsActive }]"
+                                v-if="hasPermission('can_access_blog')">
+                                <RouterLink to="/web-cms/blogs" :class="['svg-icon', { active: isBlogsActive }]">
+                                    <i class="">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="18" fill="none"
+                                            viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round"
+                                                d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
+                                        </svg>
+                                    </i><span class="">{{ $t('blogs') }}</span>
                                 </RouterLink>
                             </li>
                         </ul>
