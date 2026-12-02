@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Swal from 'sweetalert2';
 import Blogs from '../../components/dashboard/Blogs.vue';
@@ -16,6 +16,10 @@ const { toast } = useToast();
 const blogs = ref([]);
 const loading = ref(false);
 const formModal = ref(null);
+
+const categories = computed(() =>
+    [...new Set(blogs.value.map((blog) => blog.category).filter(Boolean))].sort()
+);
 
 const runWithLoading = async (action) => {
     try {
@@ -101,7 +105,7 @@ onMounted(fetchBlogs);
             </div>
         </div>
 
-        <BlogFormModal ref="formModal" @saved="fetchBlogs" />
+        <BlogFormModal ref="formModal" :categories="categories" @saved="fetchBlogs" />
     </div>
 </template>
 

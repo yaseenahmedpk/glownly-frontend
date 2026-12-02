@@ -11,6 +11,13 @@ const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_IMAGE_SIZE = 2 * 1024 * 1024;
 const MAX_SECTIONS = 30;
 
+defineProps({
+    categories: {
+        type: Array,
+        default: () => [],
+    },
+});
+
 const emit = defineEmits(['saved']);
 
 const { t } = useI18n();
@@ -45,6 +52,7 @@ const toLocalInput = (value) => {
 const createForm = (blog = null) => ({
     title: blog?.title || '',
     slug: blog?.slug || '',
+    category: blog?.category || '',
     excerpt: blog?.excerpt || '',
     intro: blog?.intro || '',
     sections: blog ? blog.sections.map(createSection) : [createSection()],
@@ -209,6 +217,15 @@ defineExpose({ open });
                             <input id="blogSlug" v-model.trim="form.slug" type="text" class="form-control"
                                 maxlength="191" />
                             <small class="form-text text-muted">{{ $t('slug_hint') }}</small>
+                        </div>
+                        <div class="form-group">
+                            <label for="blogCategory">{{ $t('category') }}</label>
+                            <input id="blogCategory" v-model.trim="form.category" type="text" class="form-control"
+                                maxlength="60" list="blogCategoryOptions" autocomplete="off" />
+                            <datalist id="blogCategoryOptions">
+                                <option v-for="category in categories" :key="category" :value="category"></option>
+                            </datalist>
+                            <small class="form-text text-muted">{{ $t('category_hint') }}</small>
                         </div>
                         <div class="form-group">
                             <label for="blogExcerpt">{{ $t('excerpt') }} <span class="text-danger">*</span></label>

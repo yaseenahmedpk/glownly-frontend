@@ -49,6 +49,7 @@ const formatDate = (value) =>
 const headers = computed(() => [
     { text: t('id'), value: 'id', sortable: true },
     { text: t('title'), value: 'title', sortable: true },
+    { text: t('category'), value: 'category', sortable: true },
     { text: t('slug'), value: 'slug', sortable: true },
     { text: t('publish_date'), value: 'published_at', sortable: true },
     { text: t('status'), value: 'display_status', sortable: true },
@@ -59,11 +60,14 @@ const headers = computed(() => [
 <template>
     <input v-model="search" type="search" class="form-control blog-search mb-3" :placeholder="$t('search')"
         :aria-label="$t('search')" />
-    <Vue3EasyDataTable :headers="headers" :items="rows" :loading="loading" :search-field="['title', 'slug']"
+    <Vue3EasyDataTable :headers="headers" :items="rows" :loading="loading" :search-field="['title', 'slug', 'category']"
         :search-value="search" sort-by="id" sort-type="desc" :rows-per-page="10"
         rows-per-page-message="Rows per page:" rows-of-page-separator-message="of"
         :empty-message="$t('no_data_found')" buttons-pagination theme-color="#007bff"
         table-class-name="customize-vue-table table table-bordered">
+        <template #item-category="item">
+            <span>{{ item.category || '-' }}</span>
+        </template>
         <template #item-published_at="item">
             <span>{{ formatDate(item.published_at) }}</span>
         </template>

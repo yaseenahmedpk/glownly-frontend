@@ -720,7 +720,7 @@
     "section": "Bahagian",
     "section_heading": "Tajuk bahagian",
     "section_content": "Kandungan bahagian",
-    "section_content_hint": "Teks biasa sahaja. Tinggalkan satu baris kosong untuk memulakan perenggan baharu.",
+    "section_content_hint": "Teks biasa sahaja. Tinggalkan satu baris kosong untuk perenggan baharu. Mulakan baris dengan \"- \" untuk senarai berbulet atau \"1. \" untuk senarai bernombor.",
     "add_section": "Tambah Bahagian",
     "move_up": "Alih ke atas",
     "move_down": "Alih ke bawah",
@@ -746,5 +746,6 @@
     "blog_status_updated": "Status blog berjaya dikemas kini",
     "unauthorized": "Anda tidak mempunyai kebenaran untuk melakukan tindakan ini.",
     "search": "Cari",
-    "no_data_found": "Tiada data dijumpai"
+    "no_data_found": "Tiada data dijumpai",
+    "category_hint": "Pilihan. Dipaparkan sebagai penapis di laman web. Pilih yang sedia ada atau taip yang baharu."
 }

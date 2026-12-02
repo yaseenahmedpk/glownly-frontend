@@ -719,7 +719,7 @@
     "section": "Section",
     "section_heading": "Section heading",
     "section_content": "Section content",
-    "section_content_hint": "Plain text only. Leave a blank line to start a new paragraph.",
+    "section_content_hint": "Plain text only. Leave a blank line for a new paragraph. Start lines with \"- \" for a bullet list or \"1. \" for a numbered list.",
     "add_section": "Add Section",
     "move_up": "Move up",
     "move_down": "Move down",
@@ -745,5 +745,6 @@
     "blog_status_updated": "Blog status updated successfully",
     "unauthorized": "You do not have permission to perform this action.",
     "search": "Search",
-    "no_data_found": "No data found"
+    "no_data_found": "No data found",
+    "category_hint": "Optional. Shown as a filter on the website. Pick an existing one or type a new one."
 }
