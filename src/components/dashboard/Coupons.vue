@@ -104,19 +104,27 @@ const confirmStatusChange = async (coupon, newStatus) => {
     }
 };
 
+const formatMoney = (value) => Number(value).toLocaleString('en-MY', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+
+// Use the stored calendar date as-is (same as the edit form) so the browser timezone cannot shift it.
+const formatDate = (value) => {
+    const [year, month, day] = String(value).slice(0, 10).split('-').map(Number);
+    return new Date(year, month - 1, day).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+};
+
 const formatDiscount = (coupon) => {
     const discountType = coupon.discount_type;
     const discountValue = coupon.discount_value;
-    const maxDiscount = coupon.max_discount_amount;
+    const maxDiscount = coupon.maximum_discount_amount;
 
     if (discountType === 'percentage') {
-        let text = `${discountValue}% ${t('off')}`;
-        if (maxDiscount) {
-            text += `<br><small class="text-muted">${t('up_to')} RM ${maxDiscount}</small>`;
+        let text = `<strong>${formatMoney(discountValue)}%</strong> ${t('off')}`;
+        if (Number(maxDiscount) > 0) {
+            text += `<br><small class="text-muted">${t('up_to')} RM ${formatMoney(maxDiscount)}</small>`;
         }
         return text;
     } else if (discountType === 'fixed_amount') {
-        return `RM ${discountValue} ${t('off')}`;
+        return `<strong>RM ${formatMoney(discountValue)}</strong> ${t('off')}`;
     }
     return '-';
 };
@@ -129,46 +137,45 @@ const formatAvailability = (coupon) => {
     if (scope === 'owner_all_branches') {
         return t('all_branches');
     } else if (scope === 'selected_branches') {
-        return `${branchCount} ${t('selected_branches')}`;
+        return branchCount ? `${t('selected_branches')} (${branchCount})` : t('selected_branches');
     } else if (scope === 'all_businesses') {
         return t('all_businesses');
     } else if (scope === 'selected_businesses') {
-        return `${businessCount} ${t('selected_businesses')}`;
+        return businessCount ? `${t('selected_businesses')} (${businessCount})` : t('selected_businesses');
     }
     return '-';
 };
 
 const formatValidity = (coupon) => {
-    if (coupon.validity_type === 'fixed_dates') {
-        const start = coupon.start_date ? new Date(coupon.start_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
-        const expiry = coupon.expiry_date ? new Date(coupon.expiry_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
-        if (start && expiry) {
-            return `${start} → ${expiry}`;
-        }
-        return expiry || start || '-';
-    } else if (coupon.validity_type === 'days_after_claim') {
-        return `${coupon.validity_days || 0} ${t('days')} ${t('valid_for_days_after_claim', { days: coupon.validity_days || 0 })}`;
+    if (coupon.validity_type === 'days_after_claim') {
+        return coupon.validity_days
+            ? t('days_after_claim_short', { days: coupon.validity_days })
+            : t('validity_types.days_after_claim');
     }
-    return '-';
+    const start = coupon.starts_at ? formatDate(coupon.starts_at) : '';
+    const expiry = coupon.expires_at ? formatDate(coupon.expires_at) : '';
+    if (start && expiry) {
+        return `${start} – ${expiry}`;
+    }
+    return expiry || start || t('no_expiry');
 };
 
 const formatUsage = (coupon) => {
-    if (coupon.usage_limit === null || coupon.usage_limit === undefined || coupon.usage_limit === 0) {
-        return t('unlimited');
-    }
     const used = coupon.used_count || 0;
-    const total = coupon.usage_limit;
-    return `${used} / ${total} ${t('used')}`;
+    if (!coupon.usage_limit) {
+        return `${used} ${t('used')}`;
+    }
+    return `${used} / ${coupon.usage_limit}`;
 };
 
 const getStatusClass = (status) => {
     switch (status) {
-        case 'active': return 'badge-success';
-        case 'draft': return 'badge-secondary';
-        case 'paused': return 'badge-warning';
-        case 'expired': return 'badge-danger';
-        case 'cancelled': return 'badge-dark';
-        default: return 'badge-secondary';
+        case 'active': return 'st-success';
+        case 'draft': return 'st-neutral';
+        case 'paused': return 'st-warning';
+        case 'expired': return 'st-danger';
+        case 'cancelled': return 'st-dark';
+        default: return 'st-neutral';
     }
 };
 
@@ -178,6 +185,7 @@ const getCouponTypeLabel = (type) => {
         welcome: t('coupon_types.welcome'),
         campaign: t('coupon_types.campaign'),
         promotional: t('coupon_types.promotional'),
+        rewards: t('coupon_types.rewards'),
     };
     return typeMap[type] || type;
 };
@@ -242,7 +250,7 @@ const headers = computed(() => {
     return [
         { text: t('coupon'), value: 'title', sortable: true },
         { text: t('coupon_type'), value: 'coupon_type', sortable: true },
-        { text: t('discount_type'), value: 'discount_type', sortable: true },
+        { text: t('discount_value'), value: 'discount_type', sortable: true },
         { text: t('availability'), value: 'availability', sortable: false },
         { text: t('validity'), value: 'validity', sortable: false },
         { text: t('usage'), value: 'usage', sortable: false },
@@ -253,11 +261,12 @@ const headers = computed(() => {
 </script>
 
 <template>
+    <div class="coupon-table-wrap">
     <Vue3EasyDataTable
         :headers="headers"
         :items="coupons"
         :loading="loading"
-        :search-field="['title', 'code']"
+        :search-field="['title', 'coupon_code']"
         :search-value="''"
         :sort-by="'created_at'"
         :sort-type="'desc'"
@@ -267,17 +276,21 @@ const headers = computed(() => {
         :empty-message="t('no_coupons_found')"
         :buttons-pagination="true"
         theme-color="#9A77BC"
-        table-class-name="customize-vue-table table table-bordered"
+        table-class-name="coupon-table"
+        :hide-footer="coupons.length <= 10"
     >
         <template #item-title="item">
             <div>
                 <div class="font-weight-bold" style="color: #1A1A2E;">{{ item.title }}</div>
-                <div v-if="item.code" class="text-muted" style="font-size: 12px;">{{ item.code }}</div>
+                <div v-if="item.coupon_code" class="text-muted" style="font-size: 12px; letter-spacing: 0.3px;">{{ item.coupon_code }}</div>
+                <span :class="['owner-pill', item.is_platform_coupon ? 'owner-pill-platform' : 'owner-pill-business']">
+                    {{ item.is_platform_coupon ? t('platform_coupon') : t('business_coupon') }}
+                </span>
             </div>
         </template>
 
         <template #item-coupon_type="item">
-            <span class="badge" style="background: rgba(154, 119, 188, 0.1); color: #9A77BC; border-radius: 6px; font-size: 12px; font-weight: 600;">
+            <span class="type-chip">
                 {{ getCouponTypeLabel(item.coupon_type) }}
             </span>
         </template>
@@ -297,17 +310,17 @@ const headers = computed(() => {
         </template>
 
         <template #item-usage="item">
-            {{ formatUsage(item) }}
+            <span style="white-space: nowrap;">{{ formatUsage(item) }}</span>
         </template>
 
         <template #item-status="item">
-            <span :class="['badge', getStatusClass(item.status)]" style="border-radius: 6px; font-size: 12px; font-weight: 600; padding: 6px 12px;">
-                {{ t('status_' + item.status) }}
+            <span :class="['status-pill', getStatusClass(item.status)]">
+                <span class="status-dot"></span>{{ t('status_' + item.status) }}
             </span>
         </template>
 
         <template #item-action="item">
-            <div>
+            <div class="action-cell">
                 <svg v-if="hasPermission('can_view_coupon')"
                     xmlns="http://www.w3.org/2000/svg" width="18" style="color:#007bff;cursor: pointer;"
                     @click="navigateToDetails(item.id)" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"
@@ -366,6 +379,7 @@ const headers = computed(() => {
             </div>
         </template>
     </Vue3EasyDataTable>
+    </div>
 
     <div class="modal fade" ref="qrModal" tabindex="-1">
         <div class="modal-dialog" style="max-width: 600px;">
@@ -405,24 +419,102 @@ const headers = computed(() => {
 </template>
 
 <style scoped>
-.badge-success {
-    background: rgba(46, 204, 113, 0.1);
-    color: #2ECC71;
+.coupon-table-wrap {
+    --easy-table-border: none;
+    --easy-table-row-border: 1px solid #F1F2F6;
+    --easy-table-header-font-size: 12px;
+    --easy-table-header-font-color: #6B7280;
+    --easy-table-header-background-color: #F9FAFB;
+    --easy-table-header-height: 44px;
+    --easy-table-body-row-height: 68px;
+    --easy-table-body-row-font-size: 14px;
+    --easy-table-body-row-font-color: #374151;
+    --easy-table-body-row-hover-background-color: #FAF8FC;
+    --easy-table-body-item-padding: 10px 16px;
+    --easy-table-header-item-padding: 10px 16px;
+    --easy-table-footer-font-size: 13px;
+    --easy-table-footer-padding: 12px 20px;
+    --easy-table-footer-height: 52px;
 }
-.badge-warning {
-    background: rgba(255, 193, 7, 0.1);
-    color: #FFC107;
+
+.coupon-table-wrap :deep(.vue3-easy-data-table__header th) {
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    font-weight: 700;
 }
-.badge-danger {
-    background: rgba(231, 76, 60, 0.1);
-    color: #E74C3C;
+
+.coupon-table-wrap :deep(.vue3-easy-data-table__main) {
+    border-radius: 0;
 }
-.badge-secondary {
-    background: rgba(107, 114, 128, 0.1);
-    color: #6B7280;
+
+.type-chip {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 8px;
+    background: rgba(154, 119, 188, 0.1);
+    color: #7B5AA0;
+    font-size: 12px;
+    font-weight: 600;
 }
-.badge-dark {
-    background: rgba(0, 0, 0, 0.1);
-    color: #1A1A2E;
+
+.owner-pill {
+    display: inline-block;
+    margin-top: 4px;
+    padding: 1px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+}
+.owner-pill-platform {
+    background: rgba(154, 119, 188, 0.12);
+    color: #7B5AA0;
+}
+.owner-pill-business {
+    background: rgba(59, 130, 246, 0.1);
+    color: #2F6FD0;
+}
+
+.status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+}
+.st-success { background: #E8F8EF; color: #1E9E57; }
+.st-warning { background: #FFF6E0; color: #B8860B; }
+.st-danger { background: #FDECEA; color: #D0382A; }
+.st-neutral { background: #F1F2F4; color: #6B7280; }
+.st-dark { background: #E5E7EB; color: #1A1A2E; }
+
+.action-cell {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 4px;
+    min-width: 196px;
+}
+.action-cell svg {
+    box-sizing: border-box;
+    width: 30px;
+    height: 30px;
+    padding: 6px;
+    margin: 0 !important;
+    border-radius: 8px;
+    background: color-mix(in srgb, currentColor 9%, transparent);
+    transition: background 0.15s ease, transform 0.15s ease;
+}
+.action-cell svg:hover {
+    background: color-mix(in srgb, currentColor 18%, transparent);
+    transform: translateY(-1px);
 }
 </style>

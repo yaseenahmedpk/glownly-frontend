@@ -6,7 +6,16 @@ const getBusinessId = () => {
     return authStore.company?.id;
 };
 
-export const getAttendanceReport = (from, to) => {
+const cleanFilters = (filters = {}) =>
+    Object.fromEntries(Object.entries(filters).filter(([, value]) => value !== "" && value !== null && value !== undefined));
+
+export const getAttendanceReport = (from, to, filters = {}) => {
+    const authStore = useAuthStore();
+    if (authStore.isSuperAdmin) {
+        return API.get("/v1/admin/super-admin/attendance", {
+            params: { from, to, ...cleanFilters(filters) },
+        });
+    }
     const businessId = getBusinessId();
     if (!businessId) return Promise.reject(new Error("Business ID not found"));
     return API.get(`/v1/admin/staff-attendance`, {
@@ -14,12 +23,13 @@ export const getAttendanceReport = (from, to) => {
             business_id: businessId,
             from,
             to,
+            ...cleanFilters({ branch_id: filters.branch_id, status: filters.status, check_status: filters.check_status }),
         },
     });
 };
 
-export const getAttendanceSummary = async (from, to) => {
-    const response = await getAttendanceReport(from, to);
+export const getAttendanceSummary = async (from, to, filters = {}) => {
+    const response = await getAttendanceReport(from, to, filters);
     const payload = response.data.data || response.data || {};
     const records = Array.isArray(payload.records) ? payload.records : [];
 

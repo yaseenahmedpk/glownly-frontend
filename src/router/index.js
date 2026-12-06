@@ -39,7 +39,7 @@ const routes = [
       {
         path: "/dashboard",
         name: "DashboardHome",
-        component: () => import("../views/dashboard/HomeView.vue"),
+        component: () => import("../views/dashboard/DashboardEntryView.vue"),
       },
       {
         path: "/permissions",

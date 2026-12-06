@@ -1,7 +1,7 @@
 <script setup>
-import { ref, onMounted, watch, nextTick } from "vue";
+import { ref, computed, onMounted, watch, nextTick } from "vue";
 import Branches from "../../components/dashboard/Branches.vue";
-import { getBranches, getNewBranchCode, storeBranch, updateBranch, deleteBranch } from "../../services/branchService";
+import { getBranches, getNewBranchCode, storeBranch, updateBranch, deleteBranch, getBusinessOptions } from "../../services/branchService";
 import { getStates } from "../../services/authService";
 import { handleApiError } from '../../helpers/handleApiError'
 import { showErrorAlert } from '../../helpers/swal'
@@ -24,6 +24,80 @@ const { toast } = useToast();
 const branchFetchPromise = ref(null);
 
 const shiftCount = ref(1);
+
+const isSuperAdmin = computed(() => authStore.isSuperAdmin);
+const businessOptions = ref([]);
+const selectedBusinessFilter = ref("");
+const modalBusinessId = ref("");
+
+const searchQuery = ref("");
+const cityFilter = ref("");
+const typeFilter = ref("");
+const originalBusinessId = ref("");
+const originalCode = ref("");
+
+const cityOptions = computed(() => {
+    const scoped = isSuperAdmin.value && selectedBusinessFilter.value
+        ? branches.value.filter((b) => Number(b.business_id) === Number(selectedBusinessFilter.value))
+        : branches.value;
+    return [...new Set(scoped.map((b) => b.city).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+});
+
+const activeFilterCount = computed(() =>
+    [searchQuery.value.trim(), cityFilter.value, typeFilter.value, isSuperAdmin.value ? selectedBusinessFilter.value : ""].filter(Boolean).length
+);
+
+const resetFilters = () => {
+    searchQuery.value = "";
+    cityFilter.value = "";
+    typeFilter.value = "";
+    selectedBusinessFilter.value = "";
+};
+
+watch(selectedBusinessFilter, () => {
+    cityFilter.value = "";
+});
+
+const filteredBranches = computed(() => {
+    const q = searchQuery.value.trim().toLowerCase();
+    return branches.value.filter((b) => {
+        if (isSuperAdmin.value && selectedBusinessFilter.value && Number(b.business_id) !== Number(selectedBusinessFilter.value)) return false;
+        if (cityFilter.value && b.city !== cityFilter.value) return false;
+        if (typeFilter.value === "main" && !b.is_main_branch) return false;
+        if (typeFilter.value === "other" && b.is_main_branch) return false;
+        if (q) {
+            const haystack = [b.name, b.code, b.city, b.phone, b.email, b.business?.business_name].filter(Boolean).join(" ").toLowerCase();
+            if (!haystack.includes(q)) return false;
+        }
+        return true;
+    });
+});
+
+const fetchBusinessOptions = async () => {
+    try {
+        const response = await getBusinessOptions();
+        businessOptions.value = response.data.data || [];
+    } catch (error) {
+        showErrorAlert(handleApiError(error, t));
+    }
+};
+
+const fetchNewBranchCode = async (businessId) => {
+    formData.value.code = "";
+    if (!businessId) return;
+    try {
+        const res = await getNewBranchCode(businessId);
+        formData.value.code = res.data.branch_code || "";
+    } catch (_) {}
+};
+
+const onModalBusinessChange = () => {
+    if (editingBranchId.value && Number(modalBusinessId.value) === Number(originalBusinessId.value)) {
+        formData.value.code = originalCode.value;
+        return;
+    }
+    return fetchNewBranchCode(modalBusinessId.value);
+};
 
 const formData = ref({
     name: '',
@@ -93,6 +167,7 @@ onMounted(() => {
     modalTitle.value = t("add");
     generateTimeOptions();
     fetchBranches();
+    if (isSuperAdmin.value) fetchBusinessOptions();
 });
 
 const openModal = async () => {
@@ -101,12 +176,17 @@ const openModal = async () => {
     editingBranchId.value = null;
     resetForm();
     modalTitle.value = t("add");
-    const companyId = authStore.company?.id;
-    if (companyId) {
-        try {
-            const res = await getNewBranchCode(companyId);
-            formData.value.code = res.data.branch_code || '';
-        } catch (_) {}
+    if (isSuperAdmin.value) {
+        modalBusinessId.value = selectedBusinessFilter.value || "";
+        await fetchNewBranchCode(modalBusinessId.value);
+    } else {
+        const companyId = authStore.company?.id;
+        if (companyId) {
+            try {
+                const res = await getNewBranchCode(companyId);
+                formData.value.code = res.data.branch_code || '';
+            } catch (_) {}
+        }
     }
     modalObject.value.show()
 }
@@ -167,10 +247,15 @@ const saveBranch = async () => {
         return;
     }
 
+    if (isSuperAdmin.value && !modalBusinessId.value) {
+        showErrorAlert(t('please_select_business'));
+        return;
+    }
+
     try {
         loading.value = true
         const payload = { ...formData.value };
-        payload.business_id = authStore.company?.id;
+        payload.business_id = isSuperAdmin.value ? modalBusinessId.value : authStore.company?.id;
         const shifts = [];
         if (formData.value.opening_time || formData.value.closing_time) {
             shifts.push({
@@ -246,6 +331,9 @@ const handleBranchData = async (data) => {
 
     shiftCount.value = numShifts;
     editingBranchId.value = branch.id;
+    modalBusinessId.value = branch.business_id || "";
+    originalBusinessId.value = branch.business_id || "";
+    originalCode.value = branch.code || "";
     modalTitle.value = t("edit");
 
     await nextTick();
@@ -340,8 +428,41 @@ const getShiftLabel = (shiftNumber) => {
                     {{ $t('add') }}
                 </button>
             </div>
+            <div class="col-lg-12 mt-3">
+                <div class="branch-filters">
+                    <div class="branch-filter-item" v-if="isSuperAdmin">
+                        <label class="form-label mb-1">{{ $t('business') }}</label>
+                        <select class="form-select" v-model="selectedBusinessFilter">
+                            <option value="">{{ $t('all_businesses') }}</option>
+                            <option v-for="b in businessOptions" :key="b.id" :value="b.id">{{ b.business_name }}</option>
+                        </select>
+                    </div>
+                    <div class="branch-filter-item">
+                        <label class="form-label mb-1">{{ $t('search') }}</label>
+                        <input type="text" class="form-control" v-model="searchQuery" :placeholder="$t('branch_search_placeholder')" />
+                    </div>
+                    <div class="branch-filter-item branch-filter-sm">
+                        <label class="form-label mb-1">{{ $t('city') }}</label>
+                        <select class="form-select" v-model="cityFilter">
+                            <option value="">{{ $t('all_cities') }}</option>
+                            <option v-for="c in cityOptions" :key="c" :value="c">{{ c }}</option>
+                        </select>
+                    </div>
+                    <div class="branch-filter-item branch-filter-sm">
+                        <label class="form-label mb-1">{{ $t('branch_type') }}</label>
+                        <select class="form-select" v-model="typeFilter">
+                            <option value="">{{ $t('all_types') }}</option>
+                            <option value="main">{{ $t('main_branch_only') }}</option>
+                            <option value="other">{{ $t('other_branches') }}</option>
+                        </select>
+                    </div>
+                    <button v-if="activeFilterCount" type="button" class="btn btn-outline-secondary" @click="resetFilters">
+                        {{ $t('reset') }} ({{ activeFilterCount }})
+                    </button>
+                </div>
+            </div>
             <div class="col-lg-12 col-md-12 col-sm-12 mt-2">
-                <Branches :branches="branches" :loading="loading" @branchData="handleBranchData" @deleteBranch="handleDeleteBranch" @qrCodeUpdated="handleQrCodeUpdated" />
+                <Branches :branches="filteredBranches" :loading="loading" @branchData="handleBranchData" @deleteBranch="handleDeleteBranch" @qrCodeUpdated="handleQrCodeUpdated" />
             </div>
         </div>
 
@@ -377,6 +498,13 @@ const getShiftLabel = (shiftNumber) => {
                                 </div>
                                 <div class="section-body">
                                     <div class="row g-3">
+                                        <div v-if="isSuperAdmin" class="col-md-12">
+                                            <label class="form-label">{{ $t('business') }} <span class="required">*</span></label>
+                                            <select class="form-select" v-model="modalBusinessId" @change="onModalBusinessChange">
+                                                <option value="">{{ $t('select_business') }}</option>
+                                                <option v-for="b in businessOptions" :key="b.id" :value="b.id">{{ b.business_name }}</option>
+                                            </select>
+                                        </div>
                                         <div class="col-md-6">
                                             <label class="form-label">{{ $t('name') || 'Name' }} <span class="required">*</span></label>
                                             <input type="text" class="form-control" v-model="formData.name" :placeholder="$t('enter_name') || 'Enter branch name'" />
@@ -583,6 +711,31 @@ const getShiftLabel = (shiftNumber) => {
 <style scoped>
 .branches-view {
   position: relative;
+}
+
+.branch-filters {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+    background: #fff;
+    border: 1px solid #eceef3;
+    border-radius: 12px;
+    padding: 12px 14px;
+}
+.branch-filter-item {
+    min-width: 240px;
+    flex: 1 1 240px;
+}
+.branch-filters .form-control {
+    border: 1.5px solid #E5E7EB !important;
+}
+.branch-filters .form-control:focus {
+    border-color: #9A77BC !important;
+}
+.branch-filter-sm {
+    min-width: 160px;
+    flex: 0 1 180px;
 }
 
 .page-title {

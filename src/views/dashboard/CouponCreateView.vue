@@ -47,16 +47,33 @@ const formData = ref({
     usage_limit: '',
     uses_per_customer: 1,
     status: 'draft',
-    is_platform_coupon: false,
+    owner_scope: 'business', // 'platform' (owner_business_id = null) | 'business'
+    owner_business_id: null,
 });
 
 const branches = ref([]);
 const businesses = ref([]);
+const platformBranchGroups = ref([]); // [{ business, branches }] for platform "selected branches"
 const isRemakenAdmin = computed(() => {
     return authStore.user?.is_super_admin === true || authStore.user?.roles?.some(role => role.name === 'REMAKEN Admin' || role.name === 'Super Admin');
 });
 
-const isPlatformCoupon = computed(() => formData.value.is_platform_coupon);
+const isPlatformCoupon = computed(() => formData.value.owner_scope === 'platform');
+
+const businessAvailabilityOptions = computed(() => [
+    { value: 'owner_all_branches', label: t('all_branches') },
+    { value: 'selected_branches', label: t('selected_branches') },
+]);
+
+const platformAvailabilityOptions = computed(() => [
+    { value: 'all_businesses', label: t('all_businesses') },
+    { value: 'selected_businesses', label: t('selected_businesses') },
+    { value: 'selected_branches', label: t('selected_branches') },
+]);
+
+const availabilityOptions = computed(() =>
+    isPlatformCoupon.value ? platformAvailabilityOptions.value : businessAvailabilityOptions.value
+);
 
 const couponTypeOptions = [
     { value: 'general', label: t('coupon_types.general') },
@@ -93,10 +110,40 @@ watch(() => formData.value.coupon_type, (newType) => {
 watch(() => formData.value.availability_type, (newType) => {
     if (newType === 'owner_all_branches') {
         formData.value.branch_ids = [];
-    } else if (newType === 'all_businesses') {
         formData.value.business_ids = [];
+    } else if (newType === 'all_businesses') {
+        formData.value.branch_ids = [];
+        formData.value.business_ids = [];
+    } else if (newType === 'selected_businesses') {
+        formData.value.branch_ids = [];
+    } else if (newType === 'selected_branches') {
+        formData.value.business_ids = [];
+        if (isPlatformCoupon.value) {
+            fetchPlatformBranches();
+        }
     }
 });
+
+// Admin switched between platform / business coupon (only possible when creating).
+const onScopeChange = async () => {
+    formData.value.branch_ids = [];
+    formData.value.business_ids = [];
+    branches.value = [];
+    if (isPlatformCoupon.value) {
+        formData.value.owner_business_id = null;
+        formData.value.availability_type = 'all_businesses';
+    } else {
+        formData.value.owner_business_id = authStore.company?.id ?? null;
+        formData.value.availability_type = 'owner_all_branches';
+        await fetchBranches();
+    }
+};
+
+// Admin picked a different owner business for a business-level coupon.
+const onOwnerBusinessChange = async () => {
+    formData.value.branch_ids = [];
+    await fetchBranches();
+};
 
 watch(() => route.params.id, (newId) => {
     if (newId && isEditing.value) {
@@ -106,13 +153,30 @@ watch(() => route.params.id, (newId) => {
 
 const fetchBranches = async () => {
     try {
-        const companyId = authStore.company?.id;
+        const companyId = formData.value.owner_business_id || authStore.company?.id;
         if (!companyId) return;
         const response = await getBranches(companyId);
         branches.value = response.data.branches || response.data || [];
     } catch (error) {
         branches.value = [];
     }
+};
+
+// Platform coupons can target branches across any business.
+const fetchPlatformBranches = async () => {
+    if (platformBranchGroups.value.length || !isRemakenAdmin.value) return;
+    if (!businesses.value.length) {
+        await fetchBusinesses();
+    }
+    const groups = await Promise.all(businesses.value.map(async (business) => {
+        try {
+            const response = await getBranches(business.id);
+            return { business, branches: response.data.branches || response.data || [] };
+        } catch (error) {
+            return { business, branches: [] };
+        }
+    }));
+    platformBranchGroups.value = groups.filter(group => group.branches.length);
 };
 
 const fetchBusinesses = async () => {
@@ -139,8 +203,8 @@ const fetchCoupon = async (id) => {
             max_discount_amount: data.maximum_discount_amount || '',
             minimum_purchase: data.minimum_purchase_amount || '',
             availability_type: data.availability_type || 'owner_all_branches',
-            branch_ids: data.targets?.map(t => t.id) || [],
-            business_ids: [],
+            branch_ids: (data.targets || []).filter(target => target.branch_id).map(target => target.branch_id),
+            business_ids: (data.targets || []).filter(target => !target.branch_id && target.business_id).map(target => target.business_id),
             eligibility_type: data.eligibility_type || 'all',
             validity_type: data.validity_type || 'fixed_dates',
             start_date: data.starts_at ? data.starts_at.slice(0, 10) : '',
@@ -151,7 +215,8 @@ const fetchCoupon = async (id) => {
             usage_limit: data.usage_limit || '',
             uses_per_customer: data.usage_limit_per_customer || 1,
             status: data.status || 'draft',
-            is_platform_coupon: false,
+            owner_scope: data.owner_business_id ? 'business' : 'platform',
+            owner_business_id: data.owner_business_id || null,
         };
     } catch (error) {
         showErrorAlert(handleApiError(error, t));
@@ -182,6 +247,10 @@ const validateForm = () => {
             showErrorAlert(['Please select start and expiry dates']);
             return false;
         }
+    }
+    if (!isPlatformCoupon.value && !formData.value.owner_business_id) {
+        showErrorAlert([t('select_owner_business')]);
+        return false;
     }
     if (formData.value.availability_type === 'selected_branches' && formData.value.branch_ids.length === 0) {
         showErrorAlert([t('select_branches') || 'Please select at least one branch']);
@@ -218,31 +287,48 @@ const saveCoupon = async () => {
 const saveCouponPayload = async (sendNotification) => {
     try {
         loading.value = true;
-        const payload = { ...formData.value };
-        payload.send_notification_to_customer = sendNotification;
+        const form = formData.value;
+        const isPlatform = isPlatformCoupon.value;
 
-        if (payload.discount_value) {
-            payload.discount_value = parseFloat(payload.discount_value);
-        }
-        if (payload.max_discount_amount) {
-            payload.max_discount_amount = parseFloat(payload.max_discount_amount);
-        }
-        if (payload.minimum_purchase) {
-            payload.minimum_purchase = parseFloat(payload.minimum_purchase);
-        }
-        if (payload.usage_limit) {
-            payload.usage_limit = parseInt(payload.usage_limit);
-        } else {
-            payload.usage_limit = null;
-        }
-        payload.usage_limit_per_customer = parseInt(payload.uses_per_customer);
-        delete payload.uses_per_customer;
-        payload.validity_days = parseInt(payload.validity_days);
-        payload.business_id = authStore.company?.id;
+        // Field names follow the backend contract (CreateCouponRequest / UpdateCouponRequest).
+        const payload = {
+            title: form.title,
+            description: form.description || null,
+            coupon_code: form.code || null,
+            coupon_type: form.coupon_type,
+            discount_type: form.discount_type,
+            discount_value: parseFloat(form.discount_value),
+            maximum_discount_amount: form.max_discount_amount ? parseFloat(form.max_discount_amount) : null,
+            minimum_purchase_amount: form.minimum_purchase ? parseFloat(form.minimum_purchase) : null,
+            availability_type: form.availability_type,
+            eligibility_type: form.eligibility_type,
+            validity_type: form.validity_type,
+            validity_days: form.validity_type === 'days_after_claim' ? parseInt(form.validity_days) : null,
+            usage_limit: form.usage_limit ? parseInt(form.usage_limit) : null,
+            usage_limit_per_customer: parseInt(form.uses_per_customer),
+            status: form.status,
+            send_notification_to_customer: sendNotification,
+            // null business_id => platform coupon (super admin only, enforced by the backend)
+            business_id: isPlatform ? null : (form.owner_business_id || authStore.company?.id),
+            starts_at: null,
+            expires_at: null,
+        };
 
-        if (payload.validity_type === 'fixed_dates') {
-            payload.start_date = `${payload.start_date}T${payload.start_time || '00:00'}:00`;
-            payload.expiry_date = `${payload.expiry_date}T${payload.expiry_time || '23:59'}:00`;
+        if (form.validity_type === 'fixed_dates') {
+            payload.starts_at = `${form.start_date}T${form.start_time || '00:00'}:00`;
+            payload.expires_at = `${form.expiry_date}T${form.expiry_time || '23:59'}:00`;
+        }
+
+        // Targets: business coupons target own branches (branch_ids);
+        // platform coupons target businesses and/or branches across businesses.
+        if (form.availability_type === 'selected_branches') {
+            if (isPlatform) {
+                payload.target_branch_ids = form.branch_ids;
+            } else {
+                payload.branch_ids = form.branch_ids;
+            }
+        } else if (form.availability_type === 'selected_businesses') {
+            payload.target_business_ids = form.business_ids;
         }
 
         if (isEditing.value) {
@@ -261,12 +347,24 @@ const saveCouponPayload = async (sendNotification) => {
 };
 
 onMounted(async () => {
-    await fetchBranches();
+    formData.value.owner_business_id = authStore.company?.id ?? null;
     if (isRemakenAdmin.value) {
         await fetchBusinesses();
     }
     if (isEditing.value) {
         await fetchCoupon(route.params.id);
+    } else if (isRemakenAdmin.value) {
+        // Admins default to creating a platform coupon.
+        formData.value.owner_scope = 'platform';
+        formData.value.owner_business_id = null;
+        formData.value.availability_type = 'all_businesses';
+    }
+    if (isPlatformCoupon.value) {
+        if (formData.value.availability_type === 'selected_branches') {
+            await fetchPlatformBranches();
+        }
+    } else {
+        await fetchBranches();
     }
 });
 </script>
@@ -389,23 +487,41 @@ onMounted(async () => {
                                 </div>
                                 <div class="section-body">
                                     <div class="row g-3">
-                                        <div class="col-md-6" v-if="!isRemakenAdmin">
-                                             <label class="form-label">{{ $t('available_at') }} <span class="required">*</span></label>
-                                             <select class="form-select" v-model="formData.availability_type" :disabled="isEditing && isPlatformCoupon && !isRemakenAdmin">
-                                                <option value="owner_all_branches">{{ $t('all_branches') }}</option>
-                                                <option value="selected_branches">{{ $t('selected_branches') }}</option>
+                                        <div class="col-md-6" v-if="isRemakenAdmin">
+                                            <label class="form-label">{{ $t('coupon_scope') }} <span class="required">*</span></label>
+                                            <select class="form-select" v-model="formData.owner_scope" :disabled="isEditing" @change="onScopeChange">
+                                                <option value="platform">{{ $t('coupon_scope_platform') }}</option>
+                                                <option value="business">{{ $t('coupon_scope_business') }}</option>
                                             </select>
                                         </div>
-                                        <div class="col-md-6" v-else>
-                                             <label class="form-label">{{ $t('available_at') }} <span class="required">*</span></label>
-                                             <select class="form-select" v-model="formData.availability_type" :disabled="isEditing && isPlatformCoupon && !isRemakenAdmin">
-                                                <option value="all_businesses">{{ $t('all_businesses') }}</option>
-                                                <option value="selected_businesses">{{ $t('selected_businesses') }}</option>
-                                                <option value="owner_all_branches">{{ $t('all_branches') }}</option>
-                                                <option value="selected_branches">{{ $t('selected_branches') }}</option>
+                                        <div class="col-md-6" v-if="isRemakenAdmin && !isPlatformCoupon">
+                                            <label class="form-label">{{ $t('owner_business') }} <span class="required">*</span></label>
+                                            <select class="form-select" v-model="formData.owner_business_id" :disabled="isEditing" @change="onOwnerBusinessChange">
+                                                <option :value="null" disabled>{{ $t('select_owner_business') }}</option>
+                                                <option v-for="business in businesses" :key="business.id" :value="business.id">{{ business.business_name }}</option>
                                             </select>
                                         </div>
-                                        <div class="col-12" v-if="formData.availability_type === 'selected_branches'">
+                                        <div class="col-md-6">
+                                            <label class="form-label">{{ $t('available_at') }} <span class="required">*</span></label>
+                                            <select class="form-select" v-model="formData.availability_type" :disabled="isEditing && isPlatformCoupon && !isRemakenAdmin">
+                                                <option v-for="opt in availabilityOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-12" v-if="formData.availability_type === 'selected_branches' && isPlatformCoupon">
+                                            <label class="form-label">{{ $t('select_branches') }}</label>
+                                            <div class="branch-selector">
+                                                <div v-for="group in platformBranchGroups" :key="group.business.id" class="mb-2">
+                                                    <div class="fw-semibold small mb-1">{{ group.business.business_name }}</div>
+                                                    <div v-for="branch in group.branches" :key="branch.id" class="form-check">
+                                                        <input class="form-check-input" type="checkbox" :id="'pbranch-' + branch.id" :value="branch.id" v-model="formData.branch_ids" :disabled="isEditing && isPlatformCoupon && !isRemakenAdmin" />
+                                                        <label class="form-check-label" :for="'pbranch-' + branch.id">
+                                                            {{ branch.name }} <span class="text-muted">({{ branch.code }})</span>
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-12" v-else-if="formData.availability_type === 'selected_branches'">
                                             <label class="form-label">{{ $t('select_branches') }}</label>
                                             <div class="branch-selector">
                                                 <div v-for="branch in branches" :key="branch.id" class="form-check">
@@ -417,7 +533,7 @@ onMounted(async () => {
                                             </div>
                                         </div>
                                         <div class="col-12" v-if="formData.availability_type === 'selected_businesses' && isRemakenAdmin">
-                                            <label class="form-label">{{ $t('select_customers') }}</label>
+                                            <label class="form-label">{{ $t('selected_businesses') }}</label>
                                             <div class="branch-selector">
                                                 <div v-for="business in businesses" :key="business.id" class="form-check">
                                                      <input class="form-check-input" type="checkbox" :id="'business-' + business.id" :value="business.id" v-model="formData.business_ids" :disabled="isEditing && isPlatformCoupon && !isRemakenAdmin" />

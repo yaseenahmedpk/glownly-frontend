@@ -1,62 +1,32 @@
 <script setup>
-import { ref, onMounted, computed, watch } from "vue";
+import { ref, onMounted, computed } from "vue";
 import { useRouter } from "vue-router";
 import Coupons from "../../components/dashboard/Coupons.vue";
-import {
-    getCoupons,
-    deleteCoupon,
-    updateCouponStatus,
-} from "../../services/couponService";
+import { getCoupons } from "../../services/couponService";
 import { handleApiError } from '../../helpers/handleApiError'
 import { showErrorAlert } from '../../helpers/swal'
-import { useToast } from '../../helpers/useToast'
 import { useI18n } from 'vue-i18n'
 import { hasPermission } from "../../helpers/authHelper";
 
 const { t } = useI18n();
-const { toast } = useToast();
 const router = useRouter();
 const loading = ref(false);
 const coupons = ref([]);
-const totalCoupons = ref(0);
 
-const filters = ref({
-    search: '',
-    type: '',
-    status: '',
-    discount_type: '',
-    availability_type: '',
-    date_filter: '',
-    start_date: '',
-    end_date: '',
-});
-
-const isFilterOpen = ref(false);
-
-const buildQueryParams = () => {
-    const params = {};
-    if (filters.value.search) params.search = filters.value.search;
-    if (filters.value.type) params.type = filters.value.type;
-    if (filters.value.status) params.status = filters.value.status;
-    if (filters.value.discount_type) params.discount_type = filters.value.discount_type;
-    if (filters.value.availability_type) params.availability_type = filters.value.availability_type;
-    if (filters.value.date_filter) params.date_filter = filters.value.date_filter;
-    if (filters.value.start_date) params.start_date = filters.value.start_date;
-    if (filters.value.end_date) params.end_date = filters.value.end_date;
-    return params;
-};
+const search = ref('');
+const statusFilter = ref('');
+const typeFilter = ref('');
+const scopeFilter = ref('');
 
 const fetchCoupons = async () => {
     try {
         loading.value = true;
-        const params = buildQueryParams();
-        const response = await getCoupons(params);
+        const response = await getCoupons();
         const raw = response.data;
         const data = Array.isArray(raw)
             ? raw
             : (raw.coupons || raw.data || []);
         coupons.value = Array.isArray(data) ? data : [];
-        totalCoupons.value = response.data.total || coupons.value.length;
     } catch (error) {
         showErrorAlert(handleApiError(error, t));
     } finally {
@@ -64,194 +34,148 @@ const fetchCoupons = async () => {
     }
 };
 
-const applyFilters = () => {
-    fetchCoupons();
-    isFilterOpen.value = false;
-};
-
-const clearFilters = () => {
-    filters.value = {
-        search: '',
-        type: '',
-        status: '',
-        discount_type: '',
-        availability_type: '',
-        date_filter: '',
-        start_date: '',
-        end_date: '',
-    };
-    fetchCoupons();
-};
-
 const navigateToCreate = () => {
     router.push('/coupons/create');
 };
 
-const handleRefresh = () => {
-    fetchCoupons();
-};
-
 const handleQrCodeUpdated = (couponId, newQrCodeUrl) => {
-    coupons.value = coupons.value.map(coupon => 
-        coupon.id === couponId 
+    coupons.value = coupons.value.map(coupon =>
+        coupon.id === couponId
             ? { ...coupon, qr_code_url: newQrCodeUrl }
             : coupon
     );
 };
 
-onMounted(() => {
-    fetchCoupons();
+const countByStatus = (status) => coupons.value.filter(c => c.status === status).length;
+
+const stats = computed(() => [
+    { key: 'total', label: t('coupons'), value: coupons.value.length, tone: 'purple' },
+    { key: 'active', label: t('status_active'), value: countByStatus('active'), tone: 'green' },
+    { key: 'draft', label: t('status_draft'), value: countByStatus('draft'), tone: 'gray' },
+    { key: 'platform', label: t('platform_coupon'), value: coupons.value.filter(c => c.is_platform_coupon).length, tone: 'blue' },
+]);
+
+const statusTabs = computed(() => [
+    { value: '', label: t('all'), count: coupons.value.length },
+    ...['active', 'draft', 'paused', 'expired', 'cancelled']
+        .map(status => ({ value: status, label: t('status_' + status), count: countByStatus(status) }))
+        .filter(tab => tab.count > 0 || tab.value === statusFilter.value),
+]);
+
+const typeOptions = computed(() => [
+    { value: '', label: t('coupon_type') },
+    ...['general', 'welcome', 'campaign', 'promotional', 'rewards']
+        .map(type => ({ value: type, label: t('coupon_types.' + type) })),
+]);
+
+const filteredCoupons = computed(() => {
+    const term = search.value.trim().toLowerCase();
+    return coupons.value.filter(coupon => {
+        if (statusFilter.value && coupon.status !== statusFilter.value) return false;
+        if (typeFilter.value && coupon.coupon_type !== typeFilter.value) return false;
+        if (scopeFilter.value === 'platform' && !coupon.is_platform_coupon) return false;
+        if (scopeFilter.value === 'business' && coupon.is_platform_coupon) return false;
+        if (term) {
+            const haystack = `${coupon.title || ''} ${coupon.coupon_code || ''}`.toLowerCase();
+            if (!haystack.includes(term)) return false;
+        }
+        return true;
+    });
 });
 
-const couponTypeOptions = [
-    { value: '', label: t('all') || 'All' },
-    { value: 'general', label: t('coupon_types.general') },
-    { value: 'welcome', label: t('coupon_types.welcome') },
-    { value: 'campaign', label: t('coupon_types.campaign') },
-    { value: 'promotional', label: t('coupon_types.promotional') },
-];
+const hasActiveFilters = computed(() =>
+    !!(search.value || statusFilter.value || typeFilter.value || scopeFilter.value)
+);
 
-const statusOptions = [
-    { value: '', label: t('all') || 'All' },
-    { value: 'draft', label: t('status_draft') },
-    { value: 'active', label: t('status_active') },
-    { value: 'paused', label: t('status_paused') },
-    { value: 'expired', label: t('status_expired') },
-    { value: 'cancelled', label: t('status_cancelled') },
-];
+const clearFilters = () => {
+    search.value = '';
+    statusFilter.value = '';
+    typeFilter.value = '';
+    scopeFilter.value = '';
+};
 
-const discountTypeOptions = [
-    { value: '', label: t('all') || 'All' },
-    { value: 'percentage', label: t('discount_types.percentage') },
-    { value: 'fixed_amount', label: t('discount_types.fixed_amount') },
-];
-
-const availabilityOptions = [
-    { value: '', label: t('all') || 'All' },
-    { value: 'owner_all_branches', label: t('all_branches') },
-    { value: 'selected_branches', label: t('selected_branches') },
-    { value: 'all_businesses', label: t('all_businesses') },
-    { value: 'selected_businesses', label: t('selected_businesses') },
-];
-
-const dateFilterOptions = [
-    { value: '', label: t('all') || 'All' },
-    { value: 'currently_active', label: t('date_filter_currently_active') },
-    { value: 'upcoming', label: t('date_filter_upcoming') },
-    { value: 'expired', label: t('date_filter_expired') },
-];
+onMounted(fetchCoupons);
 </script>
 
 <template>
     <div class="coupons-view">
-        <div class="row align-items-center mb-4">
-            <div class="col-lg-6 col-md-6">
+        <div class="d-flex align-items-start justify-content-between flex-wrap mb-4" style="gap: 12px;">
+            <div>
                 <h3 class="page-title">{{ $t('coupons') }}</h3>
-                <p class="text-muted mb-0" style="font-size: 14px;">{{ $t('manage_coupons') }}</p>
+                <p class="page-subtitle">{{ $t('manage_coupons') }}</p>
             </div>
-            <div class="col-lg-6 col-md-6 d-flex justify-content-end" v-if="hasPermission('can_add_coupon')">
-                <button class="btn btn-primary btn-add-coupon" @click="navigateToCreate">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="18" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
-                        stroke="currentColor" class="size-6">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                    </svg>
-                    {{ $t('add_coupon') }}
-                </button>
+            <button v-if="hasPermission('can_add_coupon')" class="btn-add-coupon" @click="navigateToCreate">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                </svg>
+                {{ $t('add_coupon') }}
+            </button>
+        </div>
+
+        <div class="stat-grid mb-4">
+            <div v-for="stat in stats" :key="stat.key" :class="['stat-card', 'tone-' + stat.tone]">
+                <div class="stat-value">{{ stat.value }}</div>
+                <div class="stat-label">{{ stat.label }}</div>
             </div>
         </div>
 
-        <div class="row">
-            <div class="col-lg-12">
-                <div class="card border-0 shadow-sm" style="border-radius: 16px;">
-                    <div class="card-header bg-white border-0 py-3" style="border-bottom: 1px solid #E5E7EB;">
-                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-                            <div class="d-flex align-items-center gap-2">
-                                <button class="btn btn-outline-secondary btn-filter-toggle" @click="isFilterOpen = !isFilterOpen">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3c4.97 0 9 4.03 9 9s-4.03 9-9 9-9-4.03-9-9 4.03-9 9-9Z" />
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 7v1m-6.364.636 1.414 1.414m12.728 0 1.414-1.414M12 17v1m-6.364-.636 1.414-1.414m12.728 0 1.414-1.414" />
-                                    </svg>
-                                    {{ $t('filter_by_status') }}
-                                </button>
-                                <span class="text-muted" style="font-size: 13px;">
-                                    {{ totalCoupons }} {{ $t('coupons').toLowerCase() }}
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="card-body">
-                        <div v-if="isFilterOpen" class="filter-panel mb-4 p-4" style="background: #F8F9FB; border-radius: 12px; border: 1px solid #E5E7EB;">
-                            <div class="row g-3">
-                                <div class="col-md-3">
-                                    <label class="form-label">{{ $t('search_coupons') }}</label>
-                                    <input type="text" class="form-control" v-model="filters.search" :placeholder="$t('search_coupons')" />
-                                </div>
-                                <div class="col-md-3">
-                                    <label class="form-label">{{ $t('coupon_type') }}</label>
-                                    <select class="form-select" v-model="filters.type">
-                                        <option v-for="opt in couponTypeOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
-                                    </select>
-                                </div>
-                                <div class="col-md-3">
-                                    <label class="form-label">{{ $t('coupon_status') }}</label>
-                                    <select class="form-select" v-model="filters.status">
-                                        <option v-for="opt in statusOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
-                                    </select>
-                                </div>
-                                <div class="col-md-3">
-                                    <label class="form-label">{{ $t('discount_type') }}</label>
-                                    <select class="form-select" v-model="filters.discount_type">
-                                        <option v-for="opt in discountTypeOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
-                                    </select>
-                                </div>
-                                <div class="col-md-3">
-                                    <label class="form-label">{{ $t('availability') }}</label>
-                                    <select class="form-select" v-model="filters.availability_type">
-                                        <option v-for="opt in availabilityOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
-                                    </select>
-                                </div>
-                                <div class="col-md-3">
-                                    <label class="form-label">{{ $t('filter_by_date') }}</label>
-                                    <select class="form-select" v-model="filters.date_filter">
-                                        <option v-for="opt in dateFilterOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
-                                    </select>
-                                </div>
-                            </div>
-                            <div class="d-flex gap-2 mt-3">
-                                <button class="btn btn-primary btn-save-sm" @click="applyFilters">
-                                    {{ $t('save') }}
-                                </button>
-                                <button class="btn btn-secondary btn-cancel-sm" @click="clearFilters">
-                                    {{ $t('reset') }}
-                                </button>
-                            </div>
-                        </div>
-
-                        <div v-if="coupons.length === 0 && !loading" class="text-center py-5">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="64" fill="none" viewBox="0 0 24 24" stroke="#D1D5DB" stroke-width="1.5" class="mb-3">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                            </svg>
-                            <h5 class="text-muted mb-2">{{ $t('no_coupons_yet') }}</h5>
-                            <p class="text-muted mb-3">{{ $t('create_first_coupon') }}</p>
-                            <button class="btn btn-primary" @click="navigateToCreate" v-if="hasPermission('can_add_coupon')">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="18" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
-                                    stroke="currentColor" class="size-6">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                                </svg>
-                                {{ $t('add_coupon') }}
-                            </button>
-                        </div>
-
-                        <Coupons
-                            v-else
-                            :coupons="coupons"
-                            :loading="loading"
-                            @refresh="handleRefresh"
-                            @qrCodeUpdated="handleQrCodeUpdated"
-                        />
-                    </div>
+        <div class="card border-0 shadow-sm list-card">
+            <div class="toolbar">
+                <div class="search-box">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                    </svg>
+                    <input type="text" v-model="search" :placeholder="$t('search_coupons')" />
                 </div>
+                <div class="toolbar-filters">
+                    <select class="filter-select" v-model="typeFilter">
+                        <option v-for="opt in typeOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+                    </select>
+                    <select class="filter-select" v-model="scopeFilter">
+                        <option value="">{{ $t('coupon_scope') }}</option>
+                        <option value="platform">{{ $t('platform_coupon') }}</option>
+                        <option value="business">{{ $t('business_coupon') }}</option>
+                    </select>
+                    <button v-if="hasActiveFilters" class="btn-clear" @click="clearFilters">{{ $t('reset') }}</button>
+                </div>
+            </div>
+
+            <div class="status-tabs">
+                <button
+                    v-for="tab in statusTabs"
+                    :key="tab.value"
+                    :class="['status-tab', { active: statusFilter === tab.value }]"
+                    @click="statusFilter = tab.value"
+                >
+                    {{ tab.label }}
+                    <span class="tab-count">{{ tab.count }}</span>
+                </button>
+            </div>
+
+            <div class="card-body p-0">
+                <div v-if="coupons.length === 0 && !loading" class="empty-state">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="56" fill="none" viewBox="0 0 24 24" stroke="#D1D5DB" stroke-width="1.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 6v.75m0 3v.75m0 3v.75m0 3V18m-9-5.25h5.25M7.5 15h3M3.375 5.25c-.621 0-1.125.504-1.125 1.125v3.026a2.999 2.999 0 0 1 0 5.198v3.026c0 .621.504 1.125 1.125 1.125h17.25c.621 0 1.125-.504 1.125-1.125v-3.026a2.999 2.999 0 0 1 0-5.198V6.375c0-.621-.504-1.125-1.125-1.125H3.375Z" />
+                    </svg>
+                    <h5>{{ $t('no_coupons_yet') }}</h5>
+                    <p>{{ $t('create_first_coupon') }}</p>
+                    <button v-if="hasPermission('can_add_coupon')" class="btn-add-coupon" @click="navigateToCreate">
+                        {{ $t('add_coupon') }}
+                    </button>
+                </div>
+
+                <div v-else-if="filteredCoupons.length === 0 && !loading" class="empty-state">
+                    <h5>{{ $t('no_coupons_found') }}</h5>
+                    <button class="btn-clear" @click="clearFilters">{{ $t('reset') }}</button>
+                </div>
+
+                <Coupons
+                    v-else
+                    :coupons="filteredCoupons"
+                    :loading="loading"
+                    @refresh="fetchCoupons"
+                    @qrCodeUpdated="handleQrCodeUpdated"
+                />
             </div>
         </div>
     </div>
@@ -267,6 +191,12 @@ const dateFilterOptions = [
     font-weight: 700;
     font-size: 26px;
     margin: 0;
+}
+
+.page-subtitle {
+    color: #6B7280;
+    font-size: 14px;
+    margin: 4px 0 0;
 }
 
 .btn-add-coupon {
@@ -288,60 +218,193 @@ const dateFilterOptions = [
     background: #8A69AC;
     transform: translateY(-1px);
     box-shadow: 0 4px 12px rgba(154, 119, 188, 0.4);
-    color: #fff;
 }
 
-.btn-filter-toggle {
-    border-radius: 10px;
-    font-weight: 600;
-    font-size: 13px;
-    padding: 8px 16px;
-    border: 1.5px solid #E5E7EB;
-    color: #374151;
+.stat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.stat-card {
     background: #fff;
-    transition: all 0.2s ease;
+    border-radius: 14px;
+    padding: 16px 20px;
+    border: 1px solid #EEF0F4;
+    border-left-width: 4px;
+    box-shadow: 0 1px 3px rgba(16, 24, 40, 0.04);
 }
 
-.btn-filter-toggle:hover {
-    background: #F3F4F6;
-    border-color: #D1D5DB;
+.stat-value {
+    font-size: 26px;
+    font-weight: 700;
+    color: #1A1A2E;
+    line-height: 1.1;
 }
 
-.filter-panel {
-    transition: all 0.3s ease;
-}
-
-.btn-save-sm {
-    padding: 8px 20px;
-    border-radius: 10px;
-    font-weight: 600;
+.stat-label {
+    margin-top: 4px;
     font-size: 13px;
-    background: #9A77BC;
-    border: none;
-    color: #fff;
-    transition: all 0.2s ease;
-}
-
-.btn-save-sm:hover {
-    background: #8A69AC;
-    color: #fff;
-}
-
-.btn-cancel-sm {
-    padding: 8px 20px;
-    border-radius: 10px;
-    font-weight: 600;
-    font-size: 13px;
-    border: 1.5px solid #E5E7EB;
     color: #6B7280;
+    font-weight: 500;
+}
+
+.tone-purple { border-left-color: #9A77BC; }
+.tone-green { border-left-color: #2ECC71; }
+.tone-gray { border-left-color: #9CA3AF; }
+.tone-blue { border-left-color: #3B82F6; }
+
+.list-card {
+    border-radius: 16px;
+    overflow: hidden;
+}
+
+.toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 16px 20px 12px;
+}
+
+.search-box {
+    position: relative;
+    flex: 1 1 260px;
+    max-width: 360px;
+}
+
+.search-box svg {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #9CA3AF;
+}
+
+.search-box input {
+    width: 100%;
+    height: 40px;
+    padding: 0 14px 0 36px;
+    border: 1.5px solid #E5E7EB;
+    border-radius: 10px;
+    font-size: 14px;
+    color: #1A1A2E;
     background: #fff;
     transition: all 0.2s ease;
 }
 
-.btn-cancel-sm:hover {
-    background: #F3F4F6;
-    border-color: #D1D5DB;
+.search-box input:focus {
+    outline: none;
+    border-color: #9A77BC;
+    box-shadow: 0 0 0 3px rgba(154, 119, 188, 0.15);
+}
+
+.toolbar-filters {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.filter-select {
+    height: 40px;
+    padding: 0 32px 0 12px;
+    border: 1.5px solid #E5E7EB;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 500;
     color: #374151;
+    background-color: #fff;
+}
+
+.filter-select:focus {
+    outline: none;
+    border-color: #9A77BC;
+}
+
+.btn-clear {
+    height: 40px;
+    padding: 0 16px;
+    border: none;
+    background: transparent;
+    color: #9A77BC;
+    font-weight: 600;
+    font-size: 13px;
+}
+
+.btn-clear:hover {
+    text-decoration: underline;
+}
+
+.status-tabs {
+    display: flex;
+    gap: 4px;
+    padding: 0 20px;
+    border-bottom: 1px solid #EEF0F4;
+    overflow-x: auto;
+}
+
+.status-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border: none;
+    background: transparent;
+    color: #6B7280;
+    font-size: 14px;
+    font-weight: 600;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    white-space: nowrap;
+    transition: color 0.2s ease;
+}
+
+.status-tab:hover {
+    color: #374151;
+}
+
+.status-tab.active {
+    color: #7B5AA0;
+    border-bottom-color: #9A77BC;
+}
+
+.tab-count {
+    min-width: 22px;
+    padding: 1px 7px;
+    border-radius: 10px;
+    background: #F3F4F6;
+    color: #6B7280;
+    font-size: 12px;
+    text-align: center;
+}
+
+.status-tab.active .tab-count {
+    background: rgba(154, 119, 188, 0.15);
+    color: #7B5AA0;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 56px 20px;
+}
+
+.empty-state h5 {
+    color: #374151;
+    font-weight: 600;
+    margin: 12px 0 6px;
+}
+
+.empty-state p {
+    color: #6B7280;
+    margin-bottom: 16px;
+}
+
+@media (max-width: 992px) {
+    .stat-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }
 
 @media (max-width: 768px) {

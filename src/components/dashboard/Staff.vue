@@ -9,12 +9,13 @@ import { RouterLink } from 'vue-router';
 
 const { t } = useI18n();
 
-defineProps({
+const props = defineProps({
     staff: {
         type: Array,
         default: () => [],
     },
     loading: Boolean,
+    showBusiness: Boolean,
 });
 onBeforeRouteLeave(() => {
     document.querySelectorAll(".tooltip").forEach(el => el.remove());
@@ -30,6 +31,7 @@ const deleteStaff = (item) => {
 
 const headers = computed(() => [
     { text: t('id'), value: 'id', sortable: true },
+    ...(props.showBusiness ? [{ text: t('business_name'), value: 'business_name', sortable: true }] : []),
     { text: t('employee_code'), value: 'employee_code', sortable: true },
     { text: t('full_name'), value: 'user.full_name', sortable: true },
     { text: t('job_title'), value: 'job_title', sortable: true },

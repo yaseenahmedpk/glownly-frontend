@@ -3,6 +3,7 @@ import { ref, computed, onMounted } from "vue";
 import { useI18n } from "vue-i18n";
 import { useAuthStore } from "../../stores/authStore";
 import { getStaff } from "../../services/staffService";
+import { getBranches, getBusinessOptions } from "../../services/branchService";
 import { getAttendanceReport, getAttendanceSummary } from "../../services/attendanceService";
 import { handleApiError } from "../../helpers/handleApiError";
 import { showErrorAlert } from "../../helpers/swal";
@@ -20,6 +21,40 @@ ChartJS.register(Title, Tooltip, Legend, ArcElement, BarElement, CategoryScale, 
 const { t } = useI18n();
 const { toast } = useToast();
 const authStore = useAuthStore();
+
+const isSuperAdmin = computed(() => authStore.isSuperAdmin);
+const businessOptions = ref([]);
+const allBranches = ref([]);
+const filters = ref({ business_id: "", branch_id: "", status: "", check_status: "" });
+const searchQuery = ref("");
+
+const branchOptions = computed(() => {
+    if (!isSuperAdmin.value || !filters.value.business_id) return allBranches.value;
+    return allBranches.value.filter((b) => Number(b.business_id) === Number(filters.value.business_id));
+});
+
+const activeFilterCount = computed(() =>
+    [filters.value.business_id, filters.value.branch_id, filters.value.status, filters.value.check_status, searchQuery.value.trim()].filter(Boolean).length
+);
+
+const onBusinessFilterChange = () => {
+    filters.value.branch_id = "";
+};
+
+const fetchFilterOptions = async () => {
+    try {
+        if (isSuperAdmin.value) {
+            const [businessRes, branchRes] = await Promise.all([getBusinessOptions(), getBranches(0)]);
+            businessOptions.value = businessRes.data.data || [];
+            allBranches.value = branchRes.data.branches || [];
+        } else if (authStore.company?.id) {
+            const branchRes = await getBranches(authStore.company.id);
+            allBranches.value = branchRes.data.branches || [];
+        }
+    } catch (error) {
+        showErrorAlert(handleApiError(error, t));
+    }
+};
 
 const loading = ref(false);
 const attendanceData = ref([]);
@@ -51,16 +86,35 @@ const monthStats = ref({
     attendancePercentage: 0,
 });
 
-const tableHeaders = [
+const tableHeaders = computed(() => [
     { text: t("sr_no"), value: "sr_no" },
+    ...(isSuperAdmin.value
+        ? [
+              { text: t("business_name"), value: "business_name" },
+              { text: t("branch"), value: "branch_name" },
+          ]
+        : []),
     { text: t("staff_name"), value: "staff_name" },
+    { text: t("status"), value: "status" },
     { text: t("check_in"), value: "check_in" },
     { text: t("check_out"), value: "check_out" },
-];
+]);
+
+const filteredAttendance = computed(() => {
+    const q = searchQuery.value.trim().toLowerCase();
+    if (!q) return attendanceData.value;
+    return attendanceData.value.filter((item) =>
+        [item.staff_full_name, item.staff_display_name, item.business_name, item.branch_name]
+            .filter(Boolean).join(" ").toLowerCase().includes(q)
+    );
+});
 
 const tableItems = computed(() => {
-    return attendanceData.value.map((item, index) => ({
+    return filteredAttendance.value.map((item, index) => ({
         sr_no: index + 1,
+        business_name: item.business_name || "-",
+        branch_name: item.branch_name || "-",
+        status: item.status,
         staff_name: item.staff_full_name,
         profile_pic: item.staff_profile_pic,
         check_in: item.check_in_time
@@ -251,7 +305,7 @@ const generateReport = async () => {
         const from = fromDate.value.toISOString().split("T")[0];
         const to = toDate.value.toISOString().split("T")[0];
 
-        const result = await getAttendanceSummary(from, to);
+        const result = await getAttendanceSummary(from, to, filters.value);
         attendanceData.value = result.records;
         mtdData.value = result.mtdData;
         weeklyData.value = result.weeklyData;
@@ -275,8 +329,17 @@ const generateReport = async () => {
     }
 };
 
+const resetFilters = () => {
+    filters.value = { business_id: "", branch_id: "", status: "", check_status: "" };
+    searchQuery.value = "";
+    fromDate.value = new Date();
+    toDate.value = new Date();
+    generateReport();
+};
+
 onMounted(() => {
-    fetchStaffCount();
+    if (!isSuperAdmin.value) fetchStaffCount();
+    fetchFilterOptions();
     fetchCurrentMonthStats();
 });
 </script>
@@ -286,6 +349,85 @@ onMounted(() => {
         <div class="row align-items-center mb-4">
             <div class="col-lg-6 col-md-6">
                 <h3 class="page-title">{{ $t("attendance_report") }}</h3>
+            </div>
+        </div>
+
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card filter-card">
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-lg-3 col-md-6 mb-3" v-if="isSuperAdmin">
+                                <label class="form-label fw-semibold">{{ $t("business") }}</label>
+                                <select class="form-select" v-model="filters.business_id" @change="onBusinessFilterChange">
+                                    <option value="">{{ $t("all_businesses") }}</option>
+                                    <option v-for="b in businessOptions" :key="b.id" :value="b.id">{{ b.business_name }}</option>
+                                </select>
+                            </div>
+                            <div class="col-lg-3 col-md-6 mb-3">
+                                <label class="form-label fw-semibold">{{ $t("branch") }}</label>
+                                <select class="form-select" v-model="filters.branch_id">
+                                    <option value="">{{ $t("all_branches") }}</option>
+                                    <option v-for="b in branchOptions" :key="b.id" :value="b.id">{{ b.name }}</option>
+                                </select>
+                            </div>
+                            <div class="col-lg-3 col-md-6 mb-3">
+                                <label class="form-label fw-semibold">{{ $t("status") }}</label>
+                                <select class="form-select" v-model="filters.status">
+                                    <option value="">{{ $t("sa_all_statuses") }}</option>
+                                    <option v-for="st in ['present', 'late', 'half_day', 'absent', 'leave']" :key="st" :value="st">{{ $t("attendance_status_" + st) }}</option>
+                                </select>
+                            </div>
+                            <div class="col-lg-3 col-md-6 mb-3">
+                                <label class="form-label fw-semibold">{{ $t("attendance_check_status") }}</label>
+                                <select class="form-select" v-model="filters.check_status">
+                                    <option value="">{{ $t("attendance_all_check_statuses") }}</option>
+                                    <option v-for="cs in ['checked_in', 'checked_out', 'missing_checkout']" :key="cs" :value="cs">{{ $t("attendance_" + cs) }}</option>
+                                </select>
+                            </div>
+                            <div class="col-lg-3 col-md-6 mb-3">
+                                <label class="form-label fw-semibold">{{ $t("search") }}</label>
+                                <input type="text" class="form-control" v-model="searchQuery" :placeholder="$t('attendance_search_placeholder')" />
+                            </div>
+                            <div class="col-lg-3 col-md-6 mb-3">
+                                <label class="form-label fw-semibold">{{ $t("from_date") }}</label>
+                                <VueDatePicker
+                                    v-model="fromDate"
+                                    :placeholder="$t('from_date')"
+                                    :formats="{ input: 'yyyy-MM-dd' }"
+                                    :enable-time-picker="false"
+                                    :clearable="false"
+                                />
+                            </div>
+                            <div class="col-lg-3 col-md-6 mb-3">
+                                <label class="form-label fw-semibold">{{ $t("to_date") }}</label>
+                                <VueDatePicker
+                                    v-model="toDate"
+                                    :placeholder="$t('to_date')"
+                                    :formats="{ input: 'yyyy-MM-dd' }"
+                                    :enable-time-picker="false"
+                                    :clearable="false"
+                                />
+                            </div>
+                            <div class="col-lg-3 col-md-6 mb-3">
+                                <label class="form-label d-none d-lg-block">&nbsp;</label>
+                                <div class="d-flex">
+                                <button
+                                    class="btn btn-primary btn-generate"
+                                    :disabled="loading"
+                                    @click="generateReport"
+                                >
+                                    <span v-if="loading" class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                                    {{ loading ? t("processing") : t("generate_report") }}
+                                </button>
+                                <button v-if="activeFilterCount" type="button" class="btn btn-outline-secondary ml-2" :disabled="loading" @click="resetFilters">
+                                    {{ $t("reset") }} ({{ activeFilterCount }})
+                                </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -358,47 +500,6 @@ onMounted(() => {
             </div>
         </div>
 
-        <div class="row mb-4">
-            <div class="col-12">
-                <div class="card filter-card">
-                    <div class="card-body">
-                        <div class="row align-items-end g-3">
-                            <div class="col-md-4">
-                                <label class="form-label fw-semibold">{{ $t("from_date") }}</label>
-                                <VueDatePicker
-                                    v-model="fromDate"
-                                    :placeholder="$t('from_date')"
-                                    format="yyyy-MM-dd"
-                                    :enable-time-picker="false"
-                                    :clearable="false"
-                                />
-                            </div>
-                            <div class="col-md-4">
-                                <label class="form-label fw-semibold">{{ $t("to_date") }}</label>
-                                <VueDatePicker
-                                    v-model="toDate"
-                                    :placeholder="$t('to_date')"
-                                    format="yyyy-MM-dd"
-                                    :enable-time-picker="false"
-                                    :clearable="false"
-                                />
-                            </div>
-                            <div class="col-md-4">
-                                <button
-                                    class="btn btn-primary btn-generate"
-                                    :disabled="loading"
-                                    @click="generateReport"
-                                >
-                                    <span v-if="loading" class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-                                    {{ loading ? t("processing") : t("generate_report") }}
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
         <div class="row">
             <div class="col-12">
                 <div class="card">
@@ -427,6 +528,9 @@ onMounted(() => {
                                     <span class="fw-semibold">{{ item.staff_name }}</span>
                                 </div>
                             </template>
+                            <template #item-status="item">
+                                <span class="att-status" :class="'att-status-' + item.status">{{ $t("attendance_status_" + item.status) }}</span>
+                            </template>
                             <template #item-check_in="item">
                                 <span class="fw-semibold text-success">{{ item.check_in }}</span>
                             </template>
@@ -451,6 +555,36 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.filter-card .btn-generate,
+.filter-card .btn-outline-secondary {
+    height: 42px;
+    white-space: nowrap;
+}
+.filter-card .btn-outline-secondary {
+    width: auto;
+    border-radius: 10px;
+}
+.filter-card .form-control,
+.filter-card .form-select {
+    border: 1.5px solid #E5E7EB !important;
+    border-radius: 10px;
+    min-height: 42px;
+    font-size: 14px;
+    box-shadow: none;
+}
+.filter-card .form-control:focus,
+.filter-card .form-select:focus {
+    border-color: #9A77BC !important;
+    box-shadow: 0 0 0 3px rgba(154, 119, 188, 0.15);
+    outline: none;
+}
+.att-status { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; text-transform: capitalize; }
+.att-status-present { background: #dcfce7; color: #15803d; }
+.att-status-late { background: #fef3c7; color: #b45309; }
+.att-status-half_day { background: #e0f2fe; color: #0369a1; }
+.att-status-absent { background: #fee2e2; color: #b91c1c; }
+.att-status-leave { background: #f3e8ff; color: #7e22ce; }
+
 .page-title {
     color: #1a1a2e;
     font-weight: 700;

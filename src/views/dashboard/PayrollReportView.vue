@@ -3,7 +3,8 @@ import { ref, computed, onMounted } from "vue";
 import { useI18n } from "vue-i18n";
 import { getStaff } from "../../services/staffService";
 import { useAuthStore } from "../../stores/authStore";
-import { getPayrollSummary, generatePayroll } from "../../services/payrollService";
+import { getPayrollSummary, generatePayroll, getSuperAdminPayroll } from "../../services/payrollService";
+import { getBranches, getBusinessOptions } from "../../services/branchService";
 import { getProfile } from "../../services/authService";
 import { handleApiError } from "../../helpers/handleApiError";
 import { showErrorAlert, showSuccessAlert } from "../../helpers/swal";
@@ -22,6 +23,41 @@ ChartJS.register(Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale)
 const { t } = useI18n();
 const { toast } = useToast();
 const authStore = useAuthStore();
+
+const isSuperAdmin = computed(() => authStore.isSuperAdmin);
+const businessOptions = ref([]);
+const allBranches = ref([]);
+const filters = ref({ business_id: "", branch_id: "", status: "" });
+const searchQuery = ref("");
+const totalsByCurrency = ref([]);
+
+const branchOptions = computed(() => {
+    if (!isSuperAdmin.value || !filters.value.business_id) return allBranches.value;
+    return allBranches.value.filter((b) => Number(b.business_id) === Number(filters.value.business_id));
+});
+
+const activeFilterCount = computed(() =>
+    [filters.value.business_id, filters.value.branch_id, filters.value.status, searchQuery.value.trim()].filter(Boolean).length
+);
+
+const onBusinessFilterChange = () => {
+    filters.value.branch_id = "";
+};
+
+const fetchFilterOptions = async () => {
+    try {
+        if (isSuperAdmin.value) {
+            const [businessRes, branchRes] = await Promise.all([getBusinessOptions(), getBranches(0)]);
+            businessOptions.value = businessRes.data.data || [];
+            allBranches.value = branchRes.data.branches || [];
+        } else if (authStore.company?.id) {
+            const branchRes = await getBranches(authStore.company.id);
+            allBranches.value = branchRes.data.branches || [];
+        }
+    } catch (error) {
+        showErrorAlert(handleApiError(error, t));
+    }
+};
 
 const loading = ref(false);
 const payrollData = ref([]);
@@ -47,8 +83,14 @@ const currentMonthStart = computed(() => {
 
 const today = computed(() => new Date());
 
-const tableHeaders = [
+const tableHeaders = computed(() => [
     { text: t("sr_no"), value: "sr_no" },
+    ...(isSuperAdmin.value
+        ? [
+              { text: t("business_name"), value: "business_name" },
+              { text: t("branch"), value: "branch_name" },
+          ]
+        : []),
     { text: t("staff_name"), value: "staff_name" },
     { text: "Basic Salary", value: "basic_salary" },
     { text: "Allowance", value: "allowance" },
@@ -56,18 +98,31 @@ const tableHeaders = [
     { text: "Deduction", value: "deduction" },
     { text: "Net Salary", value: "net_salary" },
     { text: "Present Days", value: "present_days" },
-];
+    ...(isSuperAdmin.value ? [{ text: t("status"), value: "run_status" }] : []),
+]);
+
+const filteredPayroll = computed(() => {
+    const q = searchQuery.value.trim().toLowerCase();
+    if (!q) return payrollData.value;
+    return payrollData.value.filter((item) =>
+        [item.full_name, item.employee_code, item.job_title, item.business_name, item.branch_name]
+            .filter(Boolean).join(" ").toLowerCase().includes(q)
+    );
+});
 
 const tableItems = computed(() => {
-    return payrollData.value.map((item, index) => ({
+    return filteredPayroll.value.map((item, index) => ({
         sr_no: index + 1,
+        business_name: item.business_name || "-",
+        branch_name: item.branch_name || "-",
+        run_status: item.run_status,
         staff_name: item.full_name,
         profile_pic: item.profile_pic,
-        basic_salary: formatAmount(item.basic_salary),
-        allowance: formatAmount(item.allowance),
-        bonus: formatAmount(item.bonus),
-        deduction: formatAmount(item.deduction),
-        net_salary: formatAmount(item.net_salary),
+        basic_salary: formatAmount(item.basic_salary, item.currency_symbol),
+        allowance: formatAmount(item.allowance, item.currency_symbol),
+        bonus: formatAmount(item.bonus, item.currency_symbol),
+        deduction: formatAmount(item.deduction, item.currency_symbol),
+        net_salary: formatAmount(item.net_salary, item.currency_symbol),
         present_days: item.present_days,
     }));
 });
@@ -169,9 +224,15 @@ const fetchCurrencySymbol = async () => {
     }
 };
 
-const formatAmount = (value) => {
+const formatAmount = (value, symbol = currencySymbol.value) => {
     const num = parseFloat(value || 0);
-    return `${currencySymbol.value} ${num.toFixed(2)}`;
+    return `${symbol ?? ""} ${num.toFixed(2)}`;
+};
+
+const cardValue = (key, fallback) => {
+    if (!isSuperAdmin.value) return formatAmount(fallback);
+    if (!totalsByCurrency.value.length) return formatAmount(0, "");
+    return totalsByCurrency.value.map((c) => formatAmount(c[key], c.currency_symbol)).join(" · ");
 };
 
 const fetchCurrentMonthStats = async () => {
@@ -186,8 +247,21 @@ const fetchCurrentMonthStats = async () => {
 };
 
 const loadReportData = async () => {
+    if (isSuperAdmin.value) {
+        const response = await getSuperAdminPayroll({
+            year: selectedYear.value,
+            month: selectedMonth.value,
+            business_id: filters.value.business_id,
+            branch_id: filters.value.branch_id,
+            status: filters.value.status,
+        });
+        payrollData.value = response.data.data || [];
+        chartData.value = payrollData.value;
+        totalsByCurrency.value = response.data.meta?.totals_by_currency || [];
+        return;
+    }
     const businessId = authStore.company?.id;
-    const branchId = authStore.company?.branch_id || null;
+    const branchId = filters.value.branch_id || authStore.company?.branch_id || null;
     const response = await getPayrollSummary(businessId, branchId, selectedYear.value, selectedMonth.value);
     payrollData.value = response.data.data || [];
     chartData.value = payrollData.value;
@@ -235,7 +309,31 @@ const showGeneratePayrollDialog = async () => {
     const defaultMonth = String(selectedMonth.value);
     const defaultYear = String(selectedYear.value);
 
+    const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+    const branchOptionsHtml = (businessId, selectedId) =>
+        `<option value="">${t("all_branches")}</option>` +
+        allBranches.value
+            .filter((b) => Number(b.business_id) === Number(businessId))
+            .map((b) => `<option value="${b.id}" ${String(b.id) === String(selectedId) ? "selected" : ""}>${escapeHtml(b.name)}</option>`)
+            .join("");
+
+    const businessHtml = isSuperAdmin.value
+        ? `
+        <div class="payroll-dialog-selects mb-2">
+            <select id="swal-business" class="swal2-select">
+                <option value="" disabled ${filters.value.business_id ? "" : "selected"}>${t("select_business")}</option>
+                ${businessOptions.value
+                    .map((b) => `<option value="${b.id}" ${String(b.id) === String(filters.value.business_id) ? "selected" : ""}>${escapeHtml(b.business_name)}</option>`)
+                    .join("")}
+            </select>
+            <select id="swal-branch" class="swal2-select">
+                ${branchOptionsHtml(filters.value.business_id, filters.value.branch_id)}
+            </select>
+        </div>`
+        : "";
+
     const html = `
+        ${businessHtml}
         <div class="payroll-dialog-selects">
             <select id="swal-month" class="swal2-select">
                 <option value="" disabled>${t("select_month")}</option>
@@ -266,7 +364,15 @@ const showGeneratePayrollDialog = async () => {
         cancelButtonColor: "#3085d6",
         focusConfirm: false,
         didOpen: () => {
-            document.getElementById("swal-month").focus();
+            if (isSuperAdmin.value) {
+                const businessSelect = document.getElementById("swal-business");
+                businessSelect.addEventListener("change", () => {
+                    document.getElementById("swal-branch").innerHTML = branchOptionsHtml(businessSelect.value, "");
+                });
+                businessSelect.focus();
+            } else {
+                document.getElementById("swal-month").focus();
+            }
         },
         allowOutsideClick: () => !generatingPayroll.value,
     });
@@ -274,6 +380,14 @@ const showGeneratePayrollDialog = async () => {
     if (result.isConfirmed) {
         const month = document.getElementById("swal-month").value;
         const year = document.getElementById("swal-year").value;
+        const dialogBusinessId = isSuperAdmin.value ? document.getElementById("swal-business").value : null;
+        const dialogBranchId = isSuperAdmin.value ? document.getElementById("swal-branch").value : null;
+
+        if (isSuperAdmin.value && !dialogBusinessId) {
+            await showErrorAlert(t("please_select_business"));
+            showGeneratePayrollDialog();
+            return;
+        }
 
         if (!month || !year) {
             showErrorAlert(t("select_month") + " & " + t("select_year"));
@@ -284,8 +398,8 @@ const showGeneratePayrollDialog = async () => {
         try {
             generatingPayroll.value = true;
             Swal.getConfirmButton().setAttribute("disabled", "disabled");
-            const businessId = authStore.company?.id;
-            const branchId = authStore.company?.branch_id || null;
+            const businessId = isSuperAdmin.value ? dialogBusinessId : authStore.company?.id;
+            const branchId = isSuperAdmin.value ? (dialogBranchId || null) : (authStore.company?.branch_id || null);
             await generatePayroll({
                 business_id: businessId,
                 branch_id: branchId,
@@ -295,6 +409,10 @@ const showGeneratePayrollDialog = async () => {
             showSuccessAlert(t("payroll_generated_success"));
             selectedYear.value = Number(year);
             selectedMonth.value = Number(month);
+            if (isSuperAdmin.value) {
+                filters.value.business_id = Number(dialogBusinessId);
+                filters.value.branch_id = dialogBranchId ? Number(dialogBranchId) : "";
+            }
             const startOfMonth = new Date(Number(year), Number(month) - 1, 1);
             const endOfMonth = new Date(Number(year), Number(month), 0);
             const from = startOfMonth.toISOString().split("T")[0];
@@ -309,9 +427,20 @@ const showGeneratePayrollDialog = async () => {
     }
 };
 
+const resetFilters = () => {
+    filters.value = { business_id: "", branch_id: "", status: "" };
+    searchQuery.value = "";
+    selectedMonth.value = new Date().getMonth() + 1;
+    selectedYear.value = new Date().getFullYear();
+    generateReport();
+};
+
 onMounted(() => {
-    fetchStaffCount();
-    fetchCurrencySymbol();
+    if (!isSuperAdmin.value) {
+        fetchStaffCount();
+        fetchCurrencySymbol();
+    }
+    fetchFilterOptions();
     fetchCurrentMonthStats();
 });
 </script>
@@ -332,6 +461,68 @@ onMounted(() => {
         </div>
 
         <div class="row mb-4">
+            <div class="col-12">
+                <div class="card filter-card">
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-lg-3 col-md-6 mb-3" v-if="isSuperAdmin">
+                                <label class="form-label fw-semibold">{{ $t("business") }}</label>
+                                <select class="form-select" v-model="filters.business_id" @change="onBusinessFilterChange">
+                                    <option value="">{{ $t("all_businesses") }}</option>
+                                    <option v-for="b in businessOptions" :key="b.id" :value="b.id">{{ b.business_name }}</option>
+                                </select>
+                            </div>
+                            <div class="col-lg-3 col-md-6 mb-3">
+                                <label class="form-label fw-semibold">{{ $t("branch") }}</label>
+                                <select class="form-select" v-model="filters.branch_id">
+                                    <option value="">{{ $t("all_branches") }}</option>
+                                    <option v-for="b in branchOptions" :key="b.id" :value="b.id">{{ b.name }}</option>
+                                </select>
+                            </div>
+                            <div class="col-lg-3 col-md-6 mb-3">
+                                <label class="form-label fw-semibold">{{ $t("select_month") }}</label>
+                                <select v-model="selectedMonth" class="form-select">
+                                    <option value="" disabled>{{ $t("select_month") }}</option>
+                                    <option v-for="m in months" :key="m.value" :value="Number(m.value)">{{ m.label }}</option>
+                                </select>
+                            </div>
+                            <div class="col-lg-3 col-md-6 mb-3">
+                                <label class="form-label fw-semibold">{{ $t("select_year") }}</label>
+                                <select v-model="selectedYear" class="form-select">
+                                    <option value="" disabled>{{ $t("select_year") }}</option>
+                                    <option v-for="y in years" :key="y" :value="y">{{ y }}</option>
+                                </select>
+                            </div>
+                            <div class="col-lg-3 col-md-6 mb-3" v-if="isSuperAdmin">
+                                <label class="form-label fw-semibold">{{ $t("payroll_run_status") }}</label>
+                                <select class="form-select" v-model="filters.status">
+                                    <option value="">{{ $t("sa_all_statuses") }}</option>
+                                    <option v-for="st in ['Draft', 'Generated', 'Approved', 'Paid', 'Cancelled']" :key="st" :value="st">{{ st }}</option>
+                                </select>
+                            </div>
+                            <div class="col-lg-3 col-md-6 mb-3">
+                                <label class="form-label fw-semibold">{{ $t("search") }}</label>
+                                <input type="text" class="form-control" v-model="searchQuery" :placeholder="$t('payroll_search_placeholder')" />
+                            </div>
+                            <div class="col-lg-3 col-md-6 mb-3">
+                                <label class="form-label d-none d-lg-block">&nbsp;</label>
+                                <div class="d-flex">
+                                    <button class="btn btn-primary btn-generate" :disabled="loading" @click="generateReport">
+                                        <span v-if="loading" class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                                        {{ loading ? t("processing") : t("generate_report") }}
+                                    </button>
+                                    <button v-if="activeFilterCount" type="button" class="btn btn-outline-secondary ml-2" :disabled="loading" @click="resetFilters">
+                                        {{ $t("reset") }} ({{ activeFilterCount }})
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mb-4">
             <div class="col-md-4 col-sm-6 mb-3">
                 <div class="stat-card stat-card-total">
                     <div class="stat-icon">
@@ -341,7 +532,7 @@ onMounted(() => {
                     </div>
                     <div class="stat-info">
                         <span class="stat-label">{{ $t("total_salary") }}</span>
-                        <span class="stat-value">{{ formatAmount(summaryStats.totalSalary) }}</span>
+                        <span class="stat-value">{{ cardValue("total_payroll", summaryStats.totalSalary) }}</span>
                     </div>
                 </div>
             </div>
@@ -354,7 +545,7 @@ onMounted(() => {
                     </div>
                     <div class="stat-info">
                         <span class="stat-label">{{ $t("total_deductions") }}</span>
-                        <span class="stat-value">{{ formatAmount(summaryStats.totalDeductions) }}</span>
+                        <span class="stat-value">{{ cardValue("total_deduction", summaryStats.totalDeductions) }}</span>
                     </div>
                 </div>
             </div>
@@ -367,7 +558,7 @@ onMounted(() => {
                     </div>
                     <div class="stat-info">
                         <span class="stat-label">{{ $t("net_salary") }}</span>
-                        <span class="stat-value">{{ formatAmount(summaryStats.netSalary) }}</span>
+                        <span class="stat-value">{{ cardValue("total_net_pay", summaryStats.netSalary) }}</span>
                     </div>
                 </div>
             </div>
@@ -382,41 +573,6 @@ onMounted(() => {
                     <div class="card-body">
                         <div class="chart-container">
                             <Bar :data="barChartData" :options="barChartOptions" />
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="row mb-4">
-            <div class="col-12">
-                <div class="card filter-card">
-                    <div class="card-body">
-                        <div class="row align-items-end g-3">
-                            <div class="col-md-4">
-                                <label class="form-label fw-semibold">{{ $t("select_month") }}</label>
-                                <select v-model="selectedMonth" class="form-select py-2">
-                                    <option value="" disabled>{{ $t("select_month") }}</option>
-                                    <option v-for="m in months" :key="m.value" :value="Number(m.value)">{{ m.label }}</option>
-                                </select>
-                            </div>
-                            <div class="col-md-4">
-                                <label class="form-label fw-semibold">{{ $t("select_year") }}</label>
-                                <select v-model="selectedYear" class="form-select py-2">
-                                    <option value="" disabled>{{ $t("select_year") }}</option>
-                                    <option v-for="y in years" :key="y" :value="y">{{ y }}</option>
-                                </select>
-                            </div>
-                            <div class="col-md-4">
-                                <button
-                                    class="btn btn-primary btn-generate"
-                                    :disabled="loading"
-                                    @click="generateReport"
-                                >
-                                    <span v-if="loading" class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-                                    {{ loading ? t("processing") : t("generate_report") }}
-                                </button>
-                            </div>
                         </div>
                     </div>
                 </div>
@@ -466,6 +622,9 @@ onMounted(() => {
                             <template #item-net_salary="item">
                                 <span class="fw-semibold">{{ item.net_salary }}</span>
                             </template>
+                            <template #item-run_status="item">
+                                <span class="pay-status" :class="'pay-status-' + String(item.run_status).toLowerCase()">{{ item.run_status }}</span>
+                            </template>
                             <template #item-present_days="item">
                                 <span class="fw-semibold">{{ item.present_days }}</span>
                             </template>
@@ -485,6 +644,35 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.filter-card .btn-generate,
+.filter-card .btn-outline-secondary {
+    height: 42px;
+    white-space: nowrap;
+}
+.filter-card .btn-outline-secondary {
+    width: auto;
+    border-radius: 10px;
+}
+.filter-card .form-control,
+.filter-card .form-select {
+    border: 1.5px solid #E5E7EB !important;
+    border-radius: 10px;
+    min-height: 42px;
+    font-size: 14px;
+    box-shadow: none;
+}
+.filter-card .form-control:focus,
+.filter-card .form-select:focus {
+    border-color: #9A77BC !important;
+    box-shadow: 0 0 0 3px rgba(154, 119, 188, 0.15);
+    outline: none;
+}
+.pay-status { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #e5e7eb; color: #374151; }
+.pay-status-generated { background: #e0f2fe; color: #0369a1; }
+.pay-status-approved { background: #dcfce7; color: #15803d; }
+.pay-status-paid { background: #f3e8ff; color: #7e22ce; }
+.pay-status-cancelled { background: #fee2e2; color: #b91c1c; }
+
 .page-title {
     color: #1a1a2e;
     font-weight: 700;

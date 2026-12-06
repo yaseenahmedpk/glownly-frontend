@@ -23,6 +23,7 @@ const handleLogin = async (form) => {
     const response = await login(form)
     authStore.setToken(response.data.data.token)
     authStore.setUser(response.data.data.user)
+    authStore.setIsSuperAdmin(response.data.data.is_super_admin === true)
     authStore.setPermissions(response.data.data.allPermissions || [])
     const businesses = response.data.data.businesses || []
     authStore.setBusinesses(businesses)

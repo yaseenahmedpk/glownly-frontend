@@ -32,3 +32,10 @@ export const getPayrollSummary = async (businessId, branchId, year, month) => {
 export const generatePayroll = async (payload) => {
     return API.post(`/v1/generate/payroll`, payload);
 };
+
+export const getSuperAdminPayroll = (params = {}) => {
+    const clean = Object.fromEntries(
+        Object.entries(params).filter(([, v]) => v !== "" && v !== null && v !== undefined),
+    );
+    return API.get(`/v1/admin/super-admin/payroll`, { params: clean });
+};

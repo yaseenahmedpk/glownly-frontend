@@ -17,3 +17,4 @@ export const updateStaff = (id, data) => {
   });
 };
 export const deleteStaff = (id) => API.delete(`/v1/staff/${id}`);
+export const getAllStaff = (params = {}) => API.get("/v1/admin/staff", { params });

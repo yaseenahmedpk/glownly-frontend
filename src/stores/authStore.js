@@ -9,6 +9,7 @@ export const useAuthStore = defineStore("auth", {
     allPermissions: null,
     company: null,
     businesses: [],
+    isSuperAdmin: localStorage.getItem("isSuperAdmin") === "true",
   }),
 
   actions: {
@@ -29,6 +30,10 @@ export const useAuthStore = defineStore("auth", {
       this.company = company;
       localStorage.setItem("company", JSON.stringify(company));
     },
+    setIsSuperAdmin(value) {
+      this.isSuperAdmin = value === true;
+      localStorage.setItem("isSuperAdmin", String(this.isSuperAdmin));
+    },
     setBusinesses(businesses) {
       this.businesses = businesses;
       localStorage.setItem("businesses", JSON.stringify(businesses));
@@ -46,6 +51,8 @@ export const useAuthStore = defineStore("auth", {
       this.company = null;
       this.allPermissions = null;
       this.businesses = [];
+      this.isSuperAdmin = false;
+      localStorage.removeItem("isSuperAdmin");
       localStorage.removeItem("token");
       localStorage.removeItem("user");
       localStorage.removeItem("company");

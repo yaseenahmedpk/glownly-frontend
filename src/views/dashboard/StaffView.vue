@@ -1,9 +1,9 @@
 <script setup>
-import { ref, onMounted } from "vue";
+import { ref, computed, watch, onMounted } from "vue";
 import Staff from "../../components/dashboard/Staff.vue";
-import { getStaff, storeStaff, updateStaff, deleteStaff } from "../../services/staffService";
+import { getStaff, getAllStaff, storeStaff, updateStaff, deleteStaff } from "../../services/staffService";
 import { getRoles } from "../../services/roleService";
-import { getBranches } from "../../services/branchService";
+import { getBranches, getBusinessOptions } from "../../services/branchService";
 import { handleApiError } from '../../helpers/handleApiError'
 import { showErrorAlert } from '../../helpers/swal'
 import { useToast } from '../../helpers/useToast'
@@ -31,6 +31,90 @@ const invitationUrl = ref(null);
 const invitationModalObject = ref(null);
 const copied = ref(false);
 
+const isSuperAdmin = computed(() => authStore.isSuperAdmin);
+const businessOptions = ref([]);
+const modalBusinessId = ref("");
+const selectedBusinessFilter = ref("");
+const searchQuery = ref("");
+const statusFilter = ref("");
+const branchFilter = ref("");
+const employmentFilter = ref("");
+
+const businessNameById = computed(() => {
+    const map = {};
+    businessOptions.value.forEach((b) => { map[b.id] = b.business_name; });
+    return map;
+});
+
+const fetchBusinessOptions = async () => {
+    try {
+        const response = await getBusinessOptions();
+        businessOptions.value = response.data.data || [];
+    } catch (error) {
+        showErrorAlert(handleApiError(error, t));
+    }
+};
+
+const staffWithBusiness = computed(() =>
+    isSuperAdmin.value
+        ? staffList.value.map((st) => ({ ...st, business_name: businessNameById.value[st.business_id] || "-" }))
+        : staffList.value
+);
+
+const filterBranchOptions = computed(() => {
+    if (!isSuperAdmin.value || !selectedBusinessFilter.value) return branchesList.value;
+    return branchesList.value.filter((b) => Number(b.business_id) === Number(selectedBusinessFilter.value));
+});
+
+const employmentOptions = computed(() => {
+    const scoped = isSuperAdmin.value && selectedBusinessFilter.value
+        ? staffList.value.filter((st) => Number(st.business_id) === Number(selectedBusinessFilter.value))
+        : staffList.value;
+    return [...new Set(scoped.map((st) => st.employment_type_name).filter(Boolean))].sort();
+});
+
+const filteredStaff = computed(() => {
+    const q = searchQuery.value.trim().toLowerCase();
+    return staffWithBusiness.value.filter((st) => {
+        if (isSuperAdmin.value && selectedBusinessFilter.value && Number(st.business_id) !== Number(selectedBusinessFilter.value)) return false;
+        if (statusFilter.value && st.status !== statusFilter.value) return false;
+        if (employmentFilter.value && st.employment_type_name !== employmentFilter.value) return false;
+        if (branchFilter.value && !(st.branches || []).some((b) => Number(b.id) === Number(branchFilter.value))) return false;
+        if (q) {
+            const haystack = [st.user?.first_name, st.user?.last_name, st.user?.email, st.user?.mobile_number, st.employee_code, st.job_title, st.business_name]
+                .filter(Boolean).join(" ").toLowerCase();
+            if (!haystack.includes(q)) return false;
+        }
+        return true;
+    });
+});
+
+const activeFilterCount = computed(() =>
+    [searchQuery.value.trim(), statusFilter.value, branchFilter.value, employmentFilter.value, isSuperAdmin.value ? selectedBusinessFilter.value : ""].filter(Boolean).length
+);
+
+const resetFilters = () => {
+    searchQuery.value = "";
+    statusFilter.value = "";
+    branchFilter.value = "";
+    employmentFilter.value = "";
+    selectedBusinessFilter.value = "";
+};
+
+watch(selectedBusinessFilter, () => {
+    branchFilter.value = "";
+    employmentFilter.value = "";
+});
+
+const modalBranchOptions = computed(() => {
+    if (!isSuperAdmin.value) return branchesList.value;
+    return branchesList.value.filter((b) => Number(b.business_id) === Number(modalBusinessId.value));
+});
+
+const onModalBusinessChange = () => {
+    formData.value.branch_ids = [];
+};
+
 const formData = ref({
     first_name: '',
     last_name: '',
@@ -43,6 +127,11 @@ const formData = ref({
 const fetchStaff = async () => {
     try {
         loading.value = true;
+        if (isSuperAdmin.value) {
+            const response = await getAllStaff();
+            staffList.value = response.data.staff || [];
+            return;
+        }
         const businessId = authStore.company?.id;
         if (!businessId) return;
         const response = await getStaff(businessId);
@@ -69,8 +158,8 @@ const fetchRoles = async () => {
 const fetchBranches = async () => {
     try {
         loading.value = true;
-        const companyId = authStore.company?.id;
-        if (!companyId) return;
+        const companyId = isSuperAdmin.value ? (authStore.company?.id ?? 0) : authStore.company?.id;
+        if (companyId === undefined || companyId === null) return;
         const response = await getBranches(companyId);
         branchesList.value = response.data.branches || [];
     } catch (error) {
@@ -85,12 +174,14 @@ onMounted(() => {
     fetchStaff();
     fetchRoles();
     fetchBranches();
+    if (isSuperAdmin.value) fetchBusinessOptions();
 });
 
 const openModal = () => {
     const modalEl = document.getElementById("staffModal")
     modalObject.value = new Modal(modalEl)
     editingStaffId.value = null;
+    modalBusinessId.value = isSuperAdmin.value ? selectedBusinessFilter.value : "";
     formData.value = {
         first_name: '',
         last_name: '',
@@ -112,16 +203,21 @@ const closeModal = () => {
 }
 
 const saveStaff = async () => {
+    if (isSuperAdmin.value && !modalBusinessId.value) {
+        showErrorAlert(t('please_select_business'));
+        return;
+    }
     try {
         loading.value = true;
         const payload = { ...formData.value };
         if (editingStaffId.value) {
+            if (isSuperAdmin.value) payload.business_id = modalBusinessId.value;
             await updateStaff(editingStaffId.value, payload);
             toast(t("saved_successfully"));
             closeModal();
             fetchStaff();
         } else {
-            const businessId = authStore.company?.id;
+            const businessId = isSuperAdmin.value ? modalBusinessId.value : authStore.company?.id;
             payload.business_id = businessId;
             const response = await storeStaff(payload);
             closeModal();
@@ -171,6 +267,7 @@ const handleStaffData = (data) => {
         branch_ids: data.branches?.map(b => b.id) || [],
     };
     editingStaffId.value = data.id;
+    modalBusinessId.value = data.business_id || "";
     modalTitle.value = t("edit");
     modalObject.value.show();
 };
@@ -220,7 +317,45 @@ const handleDeleteStaff = async (id) => {
                     </div>
                 </div>
                 <div class="card-body">
-                    <Staff :staff="staffList" :loading="loading" @staffData="handleStaffData"
+                    <div class="staff-filters">
+                        <div class="staff-filter-item" v-if="isSuperAdmin">
+                            <label class="form-label mb-1">{{ $t('business') }}</label>
+                            <select class="form-select" v-model="selectedBusinessFilter">
+                                <option value="">{{ $t('all_businesses') }}</option>
+                                <option v-for="b in businessOptions" :key="b.id" :value="b.id">{{ b.business_name }}</option>
+                            </select>
+                        </div>
+                        <div class="staff-filter-item">
+                            <label class="form-label mb-1">{{ $t('search') }}</label>
+                            <input type="text" class="form-control" v-model="searchQuery" :placeholder="$t('staff_search_placeholder')" />
+                        </div>
+                        <div class="staff-filter-item staff-filter-sm">
+                            <label class="form-label mb-1">{{ $t('branch') }}</label>
+                            <select class="form-select" v-model="branchFilter">
+                                <option value="">{{ $t('all_branches') }}</option>
+                                <option v-for="b in filterBranchOptions" :key="b.id" :value="b.id">{{ b.name }}</option>
+                            </select>
+                        </div>
+                        <div class="staff-filter-item staff-filter-sm">
+                            <label class="form-label mb-1">{{ $t('employment_type') }}</label>
+                            <select class="form-select" v-model="employmentFilter">
+                                <option value="">{{ $t('all_employment_types') }}</option>
+                                <option v-for="e in employmentOptions" :key="e" :value="e">{{ e }}</option>
+                            </select>
+                        </div>
+                        <div class="staff-filter-item staff-filter-sm">
+                            <label class="form-label mb-1">{{ $t('status') }}</label>
+                            <select class="form-select" v-model="statusFilter">
+                                <option value="">{{ $t('sa_all_statuses') }}</option>
+                                <option value="active">{{ $t('sa_active') }}</option>
+                                <option value="invited">{{ $t('staff_status_invited') }}</option>
+                            </select>
+                        </div>
+                        <button v-if="activeFilterCount" type="button" class="btn btn-outline-secondary" @click="resetFilters">
+                            {{ $t('reset') }} ({{ activeFilterCount }})
+                        </button>
+                    </div>
+                    <Staff :staff="filteredStaff" :show-business="isSuperAdmin" :loading="loading" @staffData="handleStaffData"
                         @deleteStaff="handleDeleteStaff" />
                 </div>
             </div>
@@ -237,6 +372,15 @@ const handleDeleteStaff = async (id) => {
                 </div>
                 <div class="modal-body">
                     <div class="row g-3">
+                        <div class="col-md-12" v-if="isSuperAdmin">
+                            <div class="mb-3">
+                                <label class="form-label">{{ $t('business') }} <span class="text-danger">*</span></label>
+                                <select class="form-select" v-model="modalBusinessId" @change="onModalBusinessChange">
+                                    <option value="">{{ $t('select_business') }}</option>
+                                    <option v-for="b in businessOptions" :key="b.id" :value="b.id">{{ b.business_name }}</option>
+                                </select>
+                            </div>
+                        </div>
                         <div class="col-md-6">
                             <div class="mb-3">
                                 <label class="form-label">{{ $t('first_name') }}</label>
@@ -289,7 +433,7 @@ const handleDeleteStaff = async (id) => {
                                 <TagSelect
                                     :modelValue="formData.branch_ids"
                                     @update:modelValue="formData.branch_ids = $event"
-                                    :options="branchesList"
+                                    :options="modalBranchOptions"
                                     :multiple="true"
                                     label="name"
                                     value="id"
@@ -338,3 +482,39 @@ const handleDeleteStaff = async (id) => {
         </div>
     </div>
 </template>
+
+<style scoped>
+.staff-filters {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+    background: #fff;
+    border: 1px solid #eceef3;
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 16px;
+}
+.staff-filter-item {
+    min-width: 220px;
+    flex: 1 1 220px;
+}
+.staff-filter-sm {
+    min-width: 150px;
+    flex: 0 1 180px;
+}
+.staff-filters .form-control,
+.staff-filters .form-select {
+    border: 1.5px solid #E5E7EB !important;
+    border-radius: 10px;
+    min-height: 42px;
+    font-size: 14px;
+    box-shadow: none;
+}
+.staff-filters .form-control:focus,
+.staff-filters .form-select:focus {
+    border-color: #9A77BC !important;
+    box-shadow: 0 0 0 3px rgba(154, 119, 188, 0.15);
+    outline: none;
+}
+</style>
