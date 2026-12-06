@@ -33,6 +33,10 @@ const editingNotificationId = ref(null);
 const modalTitle = ref(null);
 
 const fetchNotifications = async () => {
+    if (!businessId.value) {
+        notifications.value = [];
+        return;
+    }
     try {
         loading.value = true;
         const response = await getBusinessNotifications(businessId.value);
@@ -68,7 +72,7 @@ const closeModal = () => {
 const saveNotification = async () => {
     try {
         if (title.value != null) {
-            if (!notificationTo.value) {
+            if (!editingNotificationId.value && !notificationTo.value) {
                 notificationToError.value = "Notification To is required";
                 return;
             }
@@ -79,9 +83,8 @@ const saveNotification = async () => {
                 const payload = {
                     title: title.value,
                     message: message.value,
-                    notification_to: notificationTo.value,
                 }
-                await updateNotification(editingNotificationId.value, payload)
+                await updateNotification(editingNotificationId.value, payload, businessId.value)
             } else {
                 const result = await Swal.fire({
                     title: t('are_you_sure'),
@@ -126,7 +129,7 @@ const handleNotificationData = (data) => {
     modalObject.value = new Modal(modalEl)
     title.value = data.title;
     message.value = data.message;
-    notificationTo.value = data.notification_to || "announcement";
+    notificationTo.value = data.notification_to === "attendance_absent" ? "absentees" : (data.notification_to || "announcement");
     editingNotificationId.value = data.id;
     modalTitle.value = t("edit");
     modalObject.value.show();
@@ -146,7 +149,7 @@ const handleDeleteNotification = async (id) => {
     if (result.isConfirmed) {
         try {
             loading.value = true;
-            await deleteNotification(id);
+            await deleteNotification(id, businessId.value);
             fetchNotifications();
         } catch (error) {
             showErrorAlert(handleApiError(error, t));
@@ -218,7 +221,7 @@ const handleDeleteNotification = async (id) => {
                     <!-- Notification To -->
                     <div class="mb-3">
                         <label class="form-label">{{ $t('notification_to') }}</label>
-                        <select class="form-select" v-model="notificationTo">
+                        <select class="form-select" v-model="notificationTo" :disabled="!!editingNotificationId">
                             <option value="" disabled>{{ $t('select') }}</option>
                             <option value="announcement">{{ $t('announcement') }}</option>
                             <option value="absentees">{{ $t('absentees') }}</option>

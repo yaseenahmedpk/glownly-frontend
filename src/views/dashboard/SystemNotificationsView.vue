@@ -30,7 +30,7 @@ const fetchSystemNotifications = async () => {
     try {
         loading.value = true;
         const response = await getSystemNotifications();
-        systemNotifications.value = response.data.system_notifications;
+        systemNotifications.value = response.data.notifications;
     } catch (error) {
         showErrorAlert(handleApiError(error, t));
     } finally {

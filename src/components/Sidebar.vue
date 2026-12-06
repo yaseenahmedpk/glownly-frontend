@@ -393,7 +393,7 @@ const companyName = computed(() => {
                                 </RouterLink>
                             </li>
                             <li :class="['sidebar-layout', { active: isSystemNotificationsActive }]"
-                                v-if="hasPermission('can_access_notification')">
+                                v-if="hasPermission('can_access_system_notification')">
                                 <RouterLink to="/system-notifications"
                                     :class="['svg-icon', { active: isSystemNotificationsActive }]">
                                     <i class="">
