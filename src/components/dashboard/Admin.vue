@@ -1,5 +1,6 @@
 <script setup>
-import { computed, onMounted, reactive, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
+import { Modal } from "bootstrap";
 import { useI18n } from "vue-i18n";
 import {
   Chart as ChartJS,
@@ -143,6 +144,21 @@ onMounted(() => {
   fetchFilterOptions();
   fetchData();
 });
+
+const notificationModal = ref(null);
+const selectedNotification = ref(null);
+let notificationModalInstance = null;
+
+onMounted(() => {
+  notificationModalInstance = new Modal(notificationModal.value);
+});
+
+const openNotification = (notification) => {
+  selectedNotification.value = notification;
+  notificationModalInstance.show();
+};
+
+onBeforeUnmount(() => notificationModalInstance?.dispose());
 
 const numberFormat = (value) => new Intl.NumberFormat(locale.value === "ms" ? "ms-MY" : "en-US").format(value ?? 0);
 const moneyFormat = (value) =>
@@ -382,6 +398,97 @@ const doughnutOptions = {
       <div class="col-12 mb-3">
         <div class="sa-panel">
           <div class="sa-panel-head">
+            <h6 class="mb-0">{{ $t("sa_recent_notifications") }}</h6>
+          </div>
+          <div class="table-responsive">
+            <table class="table sa-table mb-0">
+              <thead>
+                <tr>
+                  <th>{{ $t("sa_notification_id") }}</th>
+                  <th>{{ $t("sa_notification_title") }}</th>
+                  <th>{{ $t("sa_sent_at") }}</th>
+                  <th>{{ $t("sa_reads") }}</th>
+                  <th class="text-end">{{ $t("sa_view") }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-if="!data?.recent_notifications?.length">
+                  <td colspan="5" class="text-center text-muted py-4">{{ $t("no_data_found") }}</td>
+                </tr>
+                <tr v-for="n in data?.recent_notifications || []" :key="n.id">
+                  <td>#{{ n.id }}</td>
+                  <td class="font-weight-bold">{{ n.title }}</td>
+                  <td>{{ n.created_at }}</td>
+                  <td>{{ numberFormat(n.reads_count) }}</td>
+                  <td class="text-end">
+                    <button type="button" class="sa-eye-btn" :title="$t('sa_view')" @click="openNotification(n)">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                        <circle cx="12" cy="12" r="3" />
+                      </svg>
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal fade" ref="notificationModal" tabindex="-1">
+      <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content sa-modal" v-if="selectedNotification">
+          <div class="modal-header">
+            <div class="sa-modal-heading">
+              <span class="sa-modal-id">#{{ selectedNotification.id }}</span>
+              <h5 class="modal-title">{{ selectedNotification.title }}</h5>
+            </div>
+            <button type="button" class="close" aria-label="Close" @click="notificationModalInstance.hide()">
+              <span aria-hidden="true">&times;</span>
+            </button>
+          </div>
+          <div class="modal-body">
+            <div class="sa-meta">
+              <div class="sa-meta-item">
+                <span class="sa-meta-label">{{ $t("sa_sent_at") }}</span>
+                <span class="sa-meta-value">{{ selectedNotification.created_at }}</span>
+              </div>
+              <div class="sa-meta-item">
+                <span class="sa-meta-label">{{ $t("sa_reads") }}</span>
+                <span class="sa-meta-value">{{ numberFormat(selectedNotification.reads_count) }}</span>
+              </div>
+              <div class="sa-meta-item">
+                <span class="sa-meta-label">{{ $t("sa_audience") }}</span>
+                <span class="sa-meta-value">{{ selectedNotification.group || "—" }}</span>
+              </div>
+              <div class="sa-meta-item">
+                <span class="sa-meta-label">{{ $t("sa_status") }}</span>
+                <span class="sa-status align-self-start" :class="selectedNotification.is_active ? 'on' : 'off'">
+                  {{ selectedNotification.is_active ? $t("sa_active") : $t("sa_inactive") }}
+                </span>
+              </div>
+            </div>
+
+            <div class="sa-section-label">{{ $t("sa_message") }}</div>
+            <div class="sa-message">{{ selectedNotification.message }}</div>
+
+            <template v-if="selectedNotification.translations?.ms?.title">
+              <div class="sa-section-label">Bahasa Melayu</div>
+              <div class="sa-message">
+                <strong class="d-block mb-1">{{ selectedNotification.translations.ms.title }}</strong>
+                {{ selectedNotification.translations.ms.message }}
+              </div>
+            </template>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-12 mb-3">
+        <div class="sa-panel">
+          <div class="sa-panel-head">
             <h6 class="mb-0">{{ $t("sa_recent_businesses") }}</h6>
             <span class="text-muted small">{{ $t("sa_all_time_totals", { count: numberFormat(data?.totals?.businesses) }) }}</span>
           </div>
@@ -472,6 +579,24 @@ const doughnutOptions = {
 
 .sa-table th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: #6b7280; border-top: 0; white-space: nowrap; }
 .sa-table td { vertical-align: middle; font-size: 14px; }
+.sa-eye-btn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 1px solid #e0e3ea; border-radius: 8px; background: #fff; color: #4b5563; cursor: pointer; transition: all 0.15s; }
+.sa-eye-btn:hover { background: #eef2ff; border-color: #c7d2fe; color: #4338ca; }
+
+.sa-modal { border: 0; border-radius: 14px; overflow: hidden; box-shadow: 0 20px 50px rgba(16, 24, 40, 0.25); }
+.sa-modal .modal-header { align-items: flex-start; padding: 18px 22px; border-bottom: 1px solid #eceef3; background: #f9fafc; }
+.sa-modal-heading { min-width: 0; }
+.sa-modal-id { display: inline-block; margin-bottom: 4px; padding: 1px 8px; border-radius: 999px; background: #eef2ff; color: #4338ca; font-size: 12px; font-weight: 700; }
+.sa-modal .modal-title { font-size: 17px; font-weight: 700; color: #111827; line-height: 1.35; word-break: break-word; }
+.sa-modal .close { margin: -4px -6px 0 12px; padding: 4px 8px; font-size: 26px; font-weight: 400; line-height: 1; color: #6b7280; opacity: 1; text-shadow: none; }
+.sa-modal .close:hover { color: #111827; }
+.sa-modal .modal-body { padding: 20px 22px 24px; }
+.sa-meta { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px 18px; margin-bottom: 20px; }
+.sa-meta-item { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.sa-meta-label, .sa-section-label { font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: #9ca3af; }
+.sa-meta-value { font-size: 14px; font-weight: 600; color: #111827; }
+.sa-section-label { margin-bottom: 6px; }
+.sa-message { margin-bottom: 18px; padding: 12px 14px; background: #f6f7fb; border: 1px solid #eceef3; border-radius: 10px; font-size: 14px; line-height: 1.6; color: #374151; white-space: pre-line; word-break: break-word; }
+.sa-message:last-child { margin-bottom: 0; }
 .sa-status { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
 .sa-status.on { background: #dcfce7; color: #15803d; }
 .sa-status.off { background: #fee2e2; color: #b91c1c; }

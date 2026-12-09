@@ -7,7 +7,7 @@ import { onBeforeRouteLeave } from "vue-router";
 import { useI18n } from 'vue-i18n';
 import { hasPermission } from '../../helpers/authHelper';
 
-const { t } = useI18n();
+const { t, te } = useI18n();
 
 defineProps({
     systemNotifications: {
@@ -26,8 +26,19 @@ const selectSystemNotification = (notification) => {
         id: notification.id,
         title: notification.title,
         message: notification.message,
+        translations: notification.translations ?? null,
+        notification_group_id: notification.notification_group_id ?? null,
         is_active: notification.is_active ?? 0,
     });
+}
+const groupName = (notification) => {
+    const key = notification.group?.key ?? 'all_users';
+    const translationKey = `notification_group_${key}`;
+    return te(translationKey) ? t(translationKey) : (notification.group?.name ?? key);
+}
+const availableLanguages = (notification) => {
+    const codes = Object.keys(notification.translations || {});
+    return codes.length ? codes.map((code) => code.toUpperCase()) : ['EN'];
 }
 const deleteSystemNotification = (notification) => {
     emit('deleteSystemNotification', notification.id);
@@ -40,6 +51,8 @@ const headers = computed(() => {
         { text: t('id'), value: 'id', sortable: true },
         { text: t('title'), value: 'title', sortable: true },
         { text: t('message'), value: 'message', sortable: true },
+        { text: t('notification_group'), value: 'notification_group', sortable: false },
+        { text: t('languages'), value: 'languages', sortable: false },
     ];
 
     if (showIsActiveColumn.value) {
@@ -56,6 +69,12 @@ const headers = computed(() => {
         :rows-per-page-message="'Rows per page:'" :rows-of-page-separator-message="'of'"
         :empty-message="'No data found'" :buttons-pagination="true" theme-color="#007bff"
         table-class-name="customize-vue-table table table-bordered">
+        <template #item-notification_group="item">
+            <span class="badge bg-secondary">{{ groupName(item) }}</span>
+        </template>
+        <template #item-languages="item">
+            <span v-for="code in availableLanguages(item)" :key="code" class="badge bg-primary me-1">{{ code }}</span>
+        </template>
         <template #item-is_active="item">
             <span>{{ item.is_active == 1 ? $t('yes') : $t('no') }}</span>
         </template>

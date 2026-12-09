@@ -53,8 +53,16 @@ const selectAdvertisement = (advertisement) => {
         is_active: advertisement.is_active,
         placements,
         placement: placements[0] || 'home_banner',
+        viewer_type: advertisement.viewer_type || 'customer',
     });
 }
+
+// Labels for the `viewer_type` column (same values as the form's dropdown).
+const viewerTypeLabels = {
+    customer: 'Customer App',
+    shop: 'Shop App',
+    all: 'Both Apps',
+};
 const deleteAdvertisementItem = (advertisement) => {
     emit('deleteAdvertisement', advertisement.id);
 }
@@ -91,6 +99,7 @@ const headers = computed(() => {
         { text: t('type'), value: 'type', sortable: true },
         { text: t('advertiser_name'), value: 'advertiser_name', sortable: true },
         { text: t('placement'), value: 'placements', sortable: true },
+        { text: 'App', value: 'viewer_type', sortable: true },
         { text: t('priority'), value: 'priority', sortable: true },
         { text: t('clicks'), value: 'click_count', sortable: true },
         { text: t('impressions'), value: 'impression_count', sortable: true },
@@ -113,6 +122,11 @@ const headers = computed(() => {
                 </span>
             </span>
             <span v-else>-</span>
+        </template>
+        <template #item-viewer_type="item">
+            <span class="badge" style="background: rgba(0, 137, 123, 0.1); color: #00897B; border-radius: 6px; font-size: 12px; font-weight: 600;">
+                {{ viewerTypeLabels[item.viewer_type || 'customer'] || item.viewer_type }}
+            </span>
         </template>
         <template #item-click_count="item">
             <span>{{ item.click_count || 0 }} / {{ item.click_limit || '-' }}</span>

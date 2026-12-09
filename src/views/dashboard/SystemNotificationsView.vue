@@ -1,10 +1,11 @@
 <script setup>
-import { ref, onMounted } from "vue";
+import { ref, reactive, computed, onMounted } from "vue";
 import SystemNotifications from "../../components/dashboard/SystemNotifications.vue";
 import { getSystemNotifications } from "../../services/systemNotificationService";
 import { storeSystemNotification } from "../../services/systemNotificationService";
 import { updateSystemNotification } from "../../services/systemNotificationService";
 import { deleteSystemNotification } from "../../services/systemNotificationService";
+import { getNotificationGroups } from "../../services/systemNotificationService";
 import { handleApiError } from '../../helpers/handleApiError'
 import { showErrorAlert } from '../../helpers/swal'
 import Swal from 'sweetalert2'
@@ -13,16 +14,84 @@ import { Modal } from "bootstrap"
 import { hasPermission } from "../../helpers/authHelper";
 import { useRouter } from 'vue-router';
 
-const { t } = useI18n();
+const { t, te } = useI18n();
 const router = useRouter();
 
 const loading = ref(false);
 const systemNotifications = ref([]);
 const modalObject = ref(null);
-const title = ref(null);
-const message = ref(null);
+const LANGUAGES = [
+    { code: 'en', label: 'english', required: true },
+    { code: 'ms', label: 'bahasa_melayu', required: false },
+];
+const emptyTranslations = () => ({
+    en: { title: '', message: '' },
+    ms: { title: '', message: '' },
+});
+const translations = reactive(emptyTranslations());
+const activeLanguage = ref('en');
+const currentLanguage = computed(() => LANGUAGES.find((language) => language.code === activeLanguage.value) ?? LANGUAGES[0]);
+const selectLanguage = (code) => {
+    activeLanguage.value = code;
+};
 const isActive = ref(false);
-const errorsMessage = ref(null);
+const errors = reactive({ title: null, message: null, group: null });
+const notificationGroups = ref([]);
+const notificationGroupId = ref(null);
+
+const groupLabel = (group) => {
+    const key = `notification_group_${group.key}`;
+    return te(key) ? t(key) : group.name;
+};
+
+const fetchNotificationGroups = async () => {
+    try {
+        const response = await getNotificationGroups();
+        notificationGroups.value = response.data.groups || [];
+    } catch (error) {
+        showErrorAlert(handleApiError(error, t));
+    }
+};
+
+const resetForm = (source = null) => {
+    const allUsersGroup = notificationGroups.value.find((group) => group.key === 'all_users');
+    notificationGroupId.value = source ? (source.notification_group_id ?? allUsersGroup?.id ?? null) : null;
+    errors.group = null;
+
+    const fresh = emptyTranslations();
+    const saved = source?.translations || {};
+
+    LANGUAGES.forEach(({ code }) => {
+        translations[code].title = saved[code]?.title ?? fresh[code].title;
+        translations[code].message = saved[code]?.message ?? fresh[code].message;
+    });
+
+    if (source && !saved.en) {
+        translations.en.title = source.title ?? '';
+        translations.en.message = source.message ?? '';
+    }
+
+    errors.title = null;
+    errors.message = null;
+    activeLanguage.value = 'en';
+};
+
+const hasContent = (code) => Boolean(translations[code].title?.trim() || translations[code].message?.trim());
+
+const buildTranslationsPayload = () => {
+    const payload = {};
+
+    LANGUAGES.forEach(({ code }) => {
+        if (code === 'en' || hasContent(code)) {
+            payload[code] = {
+                title: translations[code].title?.trim() || null,
+                message: translations[code].message?.trim() || null,
+            };
+        }
+    });
+
+    return payload;
+};
 const editingSystemNotificationId = ref(null);
 const modalTitle = ref(null);
 
@@ -40,13 +109,13 @@ const fetchSystemNotifications = async () => {
 onMounted(() => {
     modalTitle.value = t("add");
     fetchSystemNotifications();
+    fetchNotificationGroups();
 });
 const openModal = () => {
     const modalEl = document.getElementById("systemNotificationModal")
     modalObject.value = new Modal(modalEl)
     editingSystemNotificationId.value = null;
-    title.value = null;
-    message.value = null;
+    resetForm();
     isActive.value = false;
     modalTitle.value = t("add");
     modalObject.value.show()
@@ -58,30 +127,37 @@ const closeModal = () => {
     modalObject.value.hide()
 }
 const saveSystemNotification = async () => {
-    try {
-        if (title.value != null) {
-            loading.value = true
-            const payload = {
-                title: title.value,
-                message: message.value,
-                is_active: isActive.value ? 1 : 0,
-            }
+    errors.title = translations.en.title?.trim() ? null : t('notification_english_title_required');
+    errors.message = translations.en.message?.trim() ? null : t('notification_english_message_required');
+    errors.group = notificationGroupId.value ? null : t('notification_group_required');
 
-            if (editingSystemNotificationId.value) {
-                await updateSystemNotification(editingSystemNotificationId.value, payload)
-            } else {
-                await storeSystemNotification(payload)
-            }
-            title.value = "";
-            message.value = null;
-            isActive.value = false;
-            editingSystemNotificationId.value = null;
-            modalObject.value.hide()
-            // refresh table
-            fetchSystemNotifications()
-        } else {
-            errorsMessage.value = "Title is required";
+    if (errors.title || errors.message) {
+        activeLanguage.value = 'en';
+        return;
+    }
+
+    if (errors.group) {
+        return;
+    }
+
+    try {
+        loading.value = true
+        const payload = {
+            notification_group_id: notificationGroupId.value,
+            translations: buildTranslationsPayload(),
+            is_active: isActive.value ? 1 : 0,
         }
+
+        if (editingSystemNotificationId.value) {
+            await updateSystemNotification(editingSystemNotificationId.value, payload)
+        } else {
+            await storeSystemNotification(payload)
+        }
+        resetForm();
+        isActive.value = false;
+        editingSystemNotificationId.value = null;
+        modalObject.value.hide()
+        fetchSystemNotifications()
     } catch (error) {
         showErrorAlert(handleApiError(error, t));
     } finally {
@@ -91,8 +167,7 @@ const saveSystemNotification = async () => {
 const handleSystemNotificationData = (data) => {
     const modalEl = document.getElementById("systemNotificationModal")
     modalObject.value = new Modal(modalEl)
-    title.value = data.title;
-    message.value = data.message;
+    resetForm(data);
     isActive.value = data.is_active == 1 ? true : false;
     editingSystemNotificationId.value = data.id;
     modalTitle.value = t("edit");
@@ -174,21 +249,58 @@ const goToNotifications = () => {
 
                 <div class="modal-body">
 
-                    <!-- System Notification Title -->
                     <div class="mb-3">
-                        <label class="form-label">{{ $t('title') }}</label>
-                        <input type="text" class="form-control" v-model="title" />
-                        <span class="text-danger" v-if="errorsMessage">
-                            {{ errorsMessage }}
+                        <label class="form-label">
+                            {{ $t('notification_group') }} <span class="text-danger">*</span>
+                        </label>
+                        <select class="form-select form-control" v-model="notificationGroupId">
+                            <option :value="null" disabled>{{ $t('select_notification_group') }}</option>
+                            <option v-for="group in notificationGroups" :key="group.id" :value="group.id">
+                                {{ groupLabel(group) }}
+                            </option>
+                        </select>
+                        <span class="text-danger" v-if="errors.group">
+                            {{ errors.group }}
                         </span>
                     </div>
-                    <!-- System Notification Message -->
-                    <div class="mb-3">
-                        <label class="form-label">{{ $t('message') }}</label>
-                        <textarea class="form-control" v-model="message" rows="3"></textarea>
-                        <span class="text-danger" v-if="errorsMessage">
-                            {{ errorsMessage }}
-                        </span>
+
+                    <ul class="nav nav-tabs mb-3">
+                        <li class="nav-item" v-for="language in LANGUAGES" :key="language.code">
+                            <button type="button" class="nav-link" :class="{ active: activeLanguage === language.code }"
+                                @click="selectLanguage(language.code)">
+                                {{ $t(language.label) }}
+                                <span v-if="language.required" class="text-danger">*</span>
+                                <span v-else-if="hasContent(language.code)" class="badge bg-success ms-1">✓</span>
+                            </button>
+                        </li>
+                    </ul>
+
+                    <div :key="currentLanguage.code">
+                        <p v-if="!currentLanguage.required" class="text-muted small mb-2">
+                            {{ $t('notification_translation_fallback_hint') }}
+                        </p>
+                        <div class="mb-3">
+                            <label class="form-label">
+                                {{ $t('title') }} ({{ currentLanguage.code.toUpperCase() }})
+                                <span v-if="currentLanguage.required" class="text-danger">*</span>
+                            </label>
+                            <input type="text" class="form-control" maxlength="255"
+                                v-model="translations[currentLanguage.code].title" />
+                            <span class="text-danger" v-if="currentLanguage.required && errors.title">
+                                {{ errors.title }}
+                            </span>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">
+                                {{ $t('message') }} ({{ currentLanguage.code.toUpperCase() }})
+                                <span v-if="currentLanguage.required" class="text-danger">*</span>
+                            </label>
+                            <textarea class="form-control" rows="3"
+                                v-model="translations[currentLanguage.code].message"></textarea>
+                            <span class="text-danger" v-if="currentLanguage.required && errors.message">
+                                {{ errors.message }}
+                            </span>
+                        </div>
                     </div>
                     <!-- System Notification Active Status -->
                     <div class="mb-3">
@@ -197,9 +309,6 @@ const goToNotifications = () => {
                                 v-model="isActive">
                             <label class="custom-control-label" for="systemCustomCheck-1"> {{ $t('is_active') }}</label>
                         </div>
-                        <span class="text-danger" v-if="errorsMessage">
-                            {{ errorsMessage }}
-                        </span>
                     </div>
 
                 </div>

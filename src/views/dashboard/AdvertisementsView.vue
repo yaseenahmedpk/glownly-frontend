@@ -48,7 +48,16 @@ const formData = ref({
     impression_limit: 10000,
     is_active: true,
     placement: 'home_banner',
+    viewer_type: 'customer',
 });
+
+// Which app shows the ad. Must match Advertisement::VIEWER_TYPES on the backend;
+// `customer` is the default (and what every ad created before this field was).
+const viewerTypeOptions = [
+    { value: 'customer', label: 'Customer App' },
+    { value: 'shop', label: 'Shop App' },
+    { value: 'all', label: 'Both Apps' },
+];
 
 const placementOptions = [
     { value: 'home_banner', label: 'Home Banner' },
@@ -136,6 +145,7 @@ const resetForm = () => {
         impression_limit: 10000,
         is_active: true,
         placement: 'home_banner',
+        viewer_type: 'customer',
     };
     selectedMediaFile.value = null;
     mediaPreview.value = null;
@@ -172,6 +182,7 @@ const saveAdvertisement = async () => {
         payload.append("impression_limit", formData.value.impression_limit || 10000);
         payload.append("is_active", formData.value.is_active ? 1 : 0);
         payload.append("placements[]", formData.value.placement);
+        payload.append("viewer_type", formData.value.viewer_type || 'customer');
         if (selectedMediaFile.value) {
             payload.append("media_url", selectedMediaFile.value);
         }
@@ -220,6 +231,7 @@ const handleAdvertisementData = async (data) => {
         impression_limit: data.impression_limit ?? 10000,
         is_active: !!data.is_active,
         placement: placements[0] || 'home_banner',
+        viewer_type: data.viewer_type || 'customer',
     };
     selectedMediaFile.value = null;
     mediaPreview.value = data.media_url || null;
@@ -338,16 +350,22 @@ const handleDeleteAdvertisement = async (id) => {
                                             </select>
                                         </div>
                                         <div class="col-md-6">
+                                            <label class="form-label">App <span class="required">*</span></label>
+                                            <select class="form-select" v-model="formData.viewer_type">
+                                                <option v-for="opt in viewerTypeOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-6">
                                             <label class="form-label">{{ $t('click_url') || 'Click URL' }}</label>
-                                            <input type="url" class="form-control" v-model="formData.click_url" :placeholder="$t('enter_click_url') || 'https://example.com/promo'" />
+                                            <input type="text" pattern="#|https?://.+" title="Enter a valid URL or #" class="form-control" v-model="formData.click_url" :placeholder="$t('enter_click_url') || 'https://example.com/promo'" />
                                         </div>
                                         <div class="col-md-6">
                                             <label class="form-label">{{ $t('deep_link') || 'Deep Link' }}</label>
-                                            <input type="url" class="form-control" v-model="formData.deep_link" :placeholder="$t('enter_deep_link') || 'https://example.com/deep-link'" />
+                                            <input type="text" pattern="#|https?://.+" title="Enter a valid URL or #" class="form-control" v-model="formData.deep_link" :placeholder="$t('enter_deep_link') || 'https://example.com/deep-link'" />
                                         </div>
                                         <div class="col-md-6">
                                             <label class="form-label">{{ $t('thumbnail_url') || 'Thumbnail URL' }}</label>
-                                            <input type="url" class="form-control" v-model="formData.thumbnail_url" :placeholder="$t('enter_thumbnail_url') || 'https://example.com/thumb.jpg'" />
+                                            <input type="text" pattern="#|https?://.+" title="Enter a valid URL or #" class="form-control" v-model="formData.thumbnail_url" :placeholder="$t('enter_thumbnail_url') || 'https://example.com/thumb.jpg'" />
                                         </div>
                                     </div>
                                 </div>
