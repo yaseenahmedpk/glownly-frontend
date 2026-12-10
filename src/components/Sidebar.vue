@@ -33,6 +33,7 @@ const isReportsOpen = computed(() => ['AttendanceReport', 'PayrollReport'].inclu
 const isAttendanceActive = computed(() => route.name === 'AttendanceReport')
 const isPayrollActive = computed(() => route.name === 'PayrollReport')
 const isBlogsActive = computed(() => route.name === 'Blogs')
+const isActivityLogsActive = computed(() => route.name === 'ActivityLogs')
 
 // Mirrors ConversationService::canAccessSupportInbox: both permissions are required.
 const canAccessSupportChat = computed(() =>
@@ -328,6 +329,41 @@ const companyName = computed(() => {
                                     </i><span class="">{{ $t('business_list') }}</span>
                                 </RouterLink>
 
+                            </li>
+                        </ul>
+                    </li>
+                    <li :class="['sidebar-layout', { active: isActivityLogsActive }]"
+                        v-if="hasPermission('can_see_activities')">
+                        <a href="#activity" :class="['svg-icon', { collapsed: !isActivityLogsActive }]"
+                            data-toggle="collapse" :aria-expanded="isActivityLogsActive">
+                            <i>
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                                    stroke-width="1.5" stroke="currentColor" class="size-6">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M3 12h4.5l2.25-7.5 4.5 15 2.25-7.5H21" />
+                                </svg>
+                            </i>
+                            <span class="ml-2">{{ $t('activity') }}</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="svg-icon iq-arrow-right arrow-active"
+                                width="15" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M9 5l7 7-7 7" />
+                            </svg>
+                        </a>
+                        <ul id="activity" :class="['submenu', 'collapse', { show: isActivityLogsActive }]"
+                            data-parent="#iq-sidebar-toggle">
+                            <li :class="['sidebar-layout', { active: isActivityLogsActive }]"
+                                v-if="hasPermission('can_see_system_logs')">
+                                <RouterLink to="/activity/logs"
+                                    :class="['svg-icon', { active: isActivityLogsActive }]">
+                                    <i class="">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="18" fill="none"
+                                            viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round"
+                                                d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.008v.008H3.75V6.75Zm0 5.25h.008v.008H3.75V12Zm0 5.25h.008v.008H3.75v-.008Z" />
+                                        </svg>
+                                    </i><span class="">{{ $t('logs') }}</span>
+                                </RouterLink>
                             </li>
                         </ul>
                     </li>

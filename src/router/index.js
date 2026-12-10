@@ -155,6 +155,12 @@ const routes = [
              component: () => import("../views/dashboard/BlogsView.vue"),
              meta: { requiresAuth: true, permission: "can_access_blog" },
           },
+          {
+             path: "/activity/logs",
+             name: "ActivityLogs",
+             component: () => import("../views/dashboard/ActivityLogsView.vue"),
+             meta: { requiresAuth: true, permissions: ["can_see_activities", "can_see_system_logs"] },
+          },
        ],
   },
 ];
