@@ -31,8 +31,8 @@ const showPassword = ref(false)
 const showPasswordConfirmation = ref(false)
 const passwordValue = ref('')
 
-const candidateNumbers = ref([])
-const selectedCode = ref('')
+const otpCode = ref('')
+const registeredNumber = ref('')
 const otpLoading = ref(false)
 
 const passwordStrength = computed(() => {
@@ -142,12 +142,8 @@ const handleRegistration = async () => {
             password_confirmation: passwordConfirmation.value,
             referral_code: token.value
         })
+        registeredNumber.value = response.data?.user?.mobile_number || e164Number
         registrationSuccess.value = true
-        candidateNumbers.value = response.data?.otp_choices || [
-            e164Number,
-            `+${Math.floor(Math.random() * 9000000000 + 1000000000)}`,
-            `+${Math.floor(Math.random() * 9000000000 + 1000000000)}`
-        ]
     } catch (error) {
         showErrorAlert(handleApiError(error, t))
     } finally {
@@ -155,21 +151,22 @@ const handleRegistration = async () => {
     }
 }
 
-const handleSelectNumber = (number) => {
-    selectedCode.value = number
+const handleOtpInput = (event) => {
+    otpCode.value = (event.target.value || '').replace(/\D/g, '').slice(0, 6)
+    event.target.value = otpCode.value
 }
 
 const handleVerify = async () => {
-    if (!selectedCode.value) {
-        showErrorAlert([t('please_select_received_number')])
+    if (otpCode.value.length !== 6) {
+        showErrorAlert([t('please_enter_valid_otp')])
         return
     }
 
     try {
         otpLoading.value = true
         await verifyOtp({
-            mobile_number: mobileNumber.value,
-            code: selectedCode.value
+            mobile_number: registeredNumber.value,
+            code: otpCode.value
         })
         otpVerified.value = true
     } catch (error) {
@@ -301,21 +298,19 @@ const handleVerify = async () => {
           </form>
 
           <div v-else-if="registrationSuccess && !otpVerified">
-            <p class="text-center mb-2">{{ $t('select_received_number') }}</p>
-            <div class="row g-2 mb-3">
-              <div v-for="(number, index) in candidateNumbers" :key="index" class="col-4">
-                  <button
-                    type="button"
-                    class="btn w-100 d-flex align-items-center justify-content-center gap-2"
-                    :class="selectedCode === number ? 'btn-primary' : 'btn-outline-primary'"
-                    @click="handleSelectNumber(number)"
-                  >
-                    <span>{{ number }}</span>
-                    <svg v-if="selectedCode === number" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-                    </svg>
-                  </button>
-              </div>
+            <p class="text-center mb-2">{{ $t('enter_whatsapp_otp') }}</p>
+            <div class="mb-3">
+              <input
+                type="text"
+                class="form-control text-center"
+                inputmode="numeric"
+                autocomplete="one-time-code"
+                maxlength="6"
+                :placeholder="$t('enter_otp')"
+                :value="otpCode"
+                @input="handleOtpInput"
+                @keyup.enter="handleVerify"
+              >
             </div>
             <button
               type="button"

@@ -254,6 +254,7 @@
   "invalid_referral_code": "Invalid referral code",
   "select_received_number": "Select the number that received the WhatsApp OTP",
   "enter_otp": "Enter OTP",
+  "enter_whatsapp_otp": "Enter the 6-digit code sent to your WhatsApp",
   "please_select_received_number": "Please select the number that received the OTP",
   "please_enter_valid_otp": "Please enter a valid OTP",
   "please_enter_first_name": "Please enter your first name",

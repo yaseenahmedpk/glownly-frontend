@@ -258,6 +258,7 @@
   "invalid_referral_code": "Kod rujukan tidak sah",
   "select_received_number": "Pilih nombor yang menerima OTP WhatsApp",
   "enter_otp": "Masukkan OTP",
+  "enter_whatsapp_otp": "Masukkan kod 6 digit yang dihantar ke WhatsApp anda",
   "please_select_received_number": "Sila pilih nombor yang menerima OTP",
   "please_enter_valid_otp": "Sila masukkan OTP yang sah",
   "please_enter_first_name": "Sila masukkan nama pertama anda",
