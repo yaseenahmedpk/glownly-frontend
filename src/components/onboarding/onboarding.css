@@ -1,0 +1,267 @@
+/* Business setup after signup. Builds on signup.css; every new class is
+   prefixed with ob-, so no other screen is affected. */
+.ob-page .su-content {
+  max-width: 600px;
+  margin: 0 auto auto;
+  outline: none;
+}
+
+.ob-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.ob-page .ob-step {
+  margin-bottom: 8px;
+  color: var(--su-muted);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.ob-page .su-title {
+  overflow-wrap: anywhere;
+}
+
+.ob-page .ob-group {
+  min-width: 0;
+  margin: 0 0 24px;
+  padding: 0;
+  border: 0;
+}
+
+.ob-page .ob-group legend {
+  width: auto;
+  margin-bottom: 10px;
+  font-size: 16px;
+}
+
+/* The real checkbox stays in place, invisible, for keyboard and readers. */
+.ob-chip,
+.ob-card {
+  position: relative;
+  margin: 0;
+  cursor: pointer;
+}
+
+.ob-chip input,
+.ob-card input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.ob-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.ob-chip span,
+.ob-card > span {
+  display: block;
+  border: 1.5px solid var(--su-line);
+  background: #fff;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.ob-chip span {
+  padding: 10px 18px;
+  border-radius: 24px;
+  font-weight: 500;
+}
+
+.ob-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.ob-card > span {
+  height: 100%;
+  padding: 14px 16px;
+  border-radius: 14px;
+}
+
+.ob-card strong,
+.ob-card small,
+.ob-service strong,
+.ob-service small {
+  display: block;
+}
+
+.ob-card small,
+.ob-service small {
+  color: var(--su-muted);
+  font-size: 14px;
+}
+
+.ob-chip:hover span,
+.ob-card:hover > span {
+  border-color: var(--su-brand);
+}
+
+.ob-chip input:checked + span,
+.ob-card input:checked + span {
+  border-color: var(--su-brand);
+  background: var(--su-tint);
+  box-shadow: inset 0 0 0 1px var(--su-brand);
+}
+
+.ob-chip input:checked + span {
+  color: var(--su-brand-dark);
+}
+
+.ob-chip input:focus-visible + span,
+.ob-card input:focus-visible + span {
+  outline: 3px solid rgba(116, 80, 154, 0.55);
+  outline-offset: 2px;
+}
+
+.ob-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 14px;
+}
+
+.ob-optional {
+  color: var(--su-muted);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.ob-page .ob-hours-help {
+  margin-top: -10px;
+}
+
+/* Services */
+.ob-service {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 64px;
+  padding: 6px 0;
+  border-bottom: 1px solid #ece8f0;
+}
+
+.ob-service label {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  cursor: pointer;
+}
+
+.ob-service label input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--su-brand);
+}
+
+.ob-service:not(.is-selected) strong {
+  font-weight: 500;
+}
+
+.ob-price {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--su-muted);
+}
+
+.ob-page .ob-price .su-input {
+  width: 104px;
+  height: 46px;
+}
+
+.ob-custom {
+  margin-bottom: 14px;
+  padding: 14px;
+  border: 1.5px solid var(--su-line);
+  border-radius: 14px;
+}
+
+.ob-custom-name {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.ob-remove {
+  flex: none;
+  width: 46px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--su-muted);
+  font-size: 26px;
+  line-height: 1;
+}
+
+.ob-remove:hover {
+  background: var(--su-tint);
+  color: var(--su-ink);
+}
+
+.ob-custom-details {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 10px;
+}
+
+.ob-page .ob-custom .su-input {
+  height: 46px;
+}
+
+/* Buttons */
+.ob-buttons {
+  display: flex;
+  gap: 12px;
+  margin-top: 26px;
+}
+
+.ob-page .ob-buttons .su-button {
+  flex: 2;
+  margin-top: 0;
+}
+
+.ob-page .ob-buttons .is-secondary {
+  flex: 1;
+}
+
+@media (max-width: 575px) {
+  .ob-actions {
+    gap: 10px;
+  }
+
+  .ob-cards {
+    gap: 10px;
+  }
+
+  .ob-page .ob-price .su-input {
+    width: 88px;
+  }
+
+  .ob-custom-details {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .ob-custom-details .ob-price {
+    grid-column: 1 / -1;
+  }
+
+  .ob-page .ob-custom-details .ob-price .su-input {
+    flex: 1;
+  }
+}

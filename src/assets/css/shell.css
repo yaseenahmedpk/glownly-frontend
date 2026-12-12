@@ -1,0 +1,592 @@
+/* Frame around every signed-in screen: sidebar, top bar and page area.
+   Everything is prefixed with rm-, so the screens inside keep their styles. */
+.rm-shell {
+  --rm-brand: #74509a;
+  --rm-brand-dark: #5d3f7d;
+  --rm-tint: #ece5f5;
+  --rm-bg: #faf8fc;
+  --rm-ink: #221b2b;
+  --rm-muted: #665e70;
+  --rm-line: #ebe6f0;
+  --rm-sidebar: 248px;
+
+  min-height: 100vh;
+  background: var(--rm-bg);
+  color: var(--rm-ink);
+}
+
+/* Sidebar */
+.rm-sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 1030;
+  display: flex;
+  flex-direction: column;
+  width: var(--rm-sidebar);
+  border-right: 1px solid var(--rm-line);
+  background: #fff;
+  transition: width 0.2s, transform 0.2s;
+}
+
+.rm-sidebar-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 76px;
+  padding: 0 16px;
+}
+
+.rm-logo-full {
+  width: auto;
+  height: 38px;
+}
+
+.rm-logo-mark {
+  display: none;
+  width: auto;
+  height: 36px;
+}
+
+.rm-sidebar-head .rm-sidebar-close {
+  display: none;
+}
+
+.rm-nav {
+  flex: 1;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 6px 14px 16px;
+}
+
+.rm-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  margin-bottom: 4px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--rm-muted);
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.rm-nav-item svg {
+  flex: none;
+}
+
+.rm-nav-item span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rm-nav-item:hover {
+  background: #f6f2fa;
+  color: var(--rm-brand-dark);
+  text-decoration: none;
+}
+
+.rm-nav-item.is-active {
+  background: var(--rm-tint);
+  color: var(--rm-brand-dark);
+  font-weight: 700;
+}
+
+.rm-nav-chevron {
+  transition: transform 0.2s;
+}
+
+.rm-nav-item[aria-expanded="true"] .rm-nav-chevron {
+  transform: rotate(90deg);
+}
+
+.rm-subnav {
+  padding-left: 32px;
+}
+
+.rm-subnav .rm-nav-item {
+  min-height: 40px;
+  margin-bottom: 2px;
+  font-size: 14px;
+}
+
+/* Notifications, language and profile, at the bottom of the sidebar */
+.rm-account {
+  position: relative;
+  flex: none;
+  padding: 12px 14px 16px;
+  border-top: 1px solid var(--rm-line);
+}
+
+.rm-account-tools {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.rm-account-tools button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--rm-line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--rm-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.rm-account-tools button:first-child {
+  flex: 1;
+}
+
+.rm-account-tools svg {
+  flex: none;
+}
+
+.rm-account-tools button:hover,
+.rm-account-tools button[aria-expanded="true"] {
+  background: var(--rm-tint);
+  color: var(--rm-brand-dark);
+}
+
+.rm-account-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--rm-line);
+  border-radius: 12px;
+  background: #f8f4fb;
+  color: var(--rm-ink);
+  text-align: left;
+}
+
+.rm-account-card:hover,
+.rm-account-card[aria-expanded="true"] {
+  background: var(--rm-tint);
+}
+
+.rm-account-name {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.rm-account-label,
+.rm-account-name strong,
+.rm-account-name small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rm-account-name strong,
+.rm-account-name small {
+  display: block;
+}
+
+.rm-account-name strong {
+  font-size: 14px;
+}
+
+.rm-account-name small {
+  color: var(--rm-muted);
+  font-size: 12px;
+}
+
+.rm-account-chevron {
+  flex: none;
+  transform: rotate(-90deg);
+}
+
+/* Page area. The theme positions .content-page itself, so undo that here. */
+.rm-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 100vh;
+  margin-left: var(--rm-sidebar);
+  transition: margin-left 0.2s;
+}
+
+.rm-shell .rm-main .content-page {
+  flex: 1;
+  min-height: 0;
+  margin-left: 0;
+  padding: 8px 12px 24px;
+  background: transparent !important;
+}
+
+.rm-footer {
+  padding: 14px 28px;
+  color: var(--rm-muted);
+  font-size: 13px;
+}
+
+/* Top bar */
+.rm-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 76px;
+  padding: 10px 27px;
+  background: var(--rm-bg);
+}
+
+.rm-topbar-slot {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Nothing placed in the bar: only the menu button, so keep it low. */
+.rm-topbar:has(.rm-topbar-slot:empty) {
+  min-height: 56px;
+  padding-top: 7px;
+  padding-bottom: 7px;
+}
+
+.rm-icon-button {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--rm-ink);
+}
+
+.rm-icon-button:hover,
+.rm-icon-button[aria-expanded="true"] {
+  background: var(--rm-tint);
+  color: var(--rm-brand-dark);
+}
+
+.rm-menu-dot {
+  position: absolute;
+  top: 9px;
+  right: 8px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--rm-bg);
+  border-radius: 50%;
+  background: #b3261e;
+}
+
+.rm-badge {
+  position: absolute;
+  top: -7px;
+  right: -5px;
+  min-width: 19px;
+  padding: 1px 5px;
+  border-radius: 10px;
+  background: #b3261e;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 17px;
+  text-align: center;
+}
+
+.rm-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #e0d4ee;
+  color: var(--rm-brand-dark);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.rm-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.rm-menu {
+  position: absolute;
+  bottom: calc(100% - 4px);
+  left: 14px;
+  z-index: 1;
+  width: 220px;
+  padding: 8px;
+  border: 1px solid var(--rm-line);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 12px 36px rgba(34, 27, 43, 0.14);
+}
+
+.rm-menu-wide {
+  width: min(360px, calc(100vw - 28px));
+}
+
+.rm-menu-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px 10px;
+  overflow-wrap: anywhere;
+}
+
+.rm-text-button {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--rm-brand);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.rm-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 42px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--rm-ink);
+  font-size: 14px;
+  text-align: left;
+}
+
+.rm-menu-item:hover,
+.rm-notifications button:hover {
+  background: #f6f2fa;
+  color: var(--rm-ink);
+  text-decoration: none;
+}
+
+.rm-menu-item img {
+  width: 21px;
+  height: 15px;
+}
+
+.rm-menu-check {
+  margin-left: auto;
+  color: var(--rm-brand);
+}
+
+.rm-notifications {
+  max-height: min(420px, 60vh);
+  overflow-y: auto;
+}
+
+.rm-notifications button {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  padding: 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--rm-ink);
+  font-size: 14px;
+  text-align: left;
+}
+
+.rm-notifications button > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.rm-notifications strong,
+.rm-notifications strong + span,
+.rm-notifications small {
+  display: block;
+}
+
+.rm-notifications strong + span,
+.rm-notifications small,
+.rm-shell .rm-menu-empty {
+  color: var(--rm-muted);
+}
+
+.rm-notification-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--rm-tint);
+  color: var(--rm-brand-dark);
+}
+
+.rm-shell .rm-menu-empty {
+  margin: 0;
+  padding: 24px 10px;
+  text-align: center;
+}
+
+.rm-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1060;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(34, 27, 43, 0.5);
+}
+
+.rm-modal > div {
+  width: 100%;
+  max-width: 460px;
+  max-height: 85vh;
+  overflow-y: auto;
+  padding: 24px;
+  border-radius: 16px;
+  background: #fff;
+  overflow-wrap: anywhere;
+}
+
+.rm-modal h3 {
+  font-size: 20px;
+}
+
+.rm-modal small {
+  display: block;
+  margin-bottom: 18px;
+  color: var(--rm-muted);
+}
+
+.rm-shell button:focus-visible,
+.rm-sidebar a:focus-visible,
+.rm-menu a:focus-visible {
+  outline: 3px solid rgba(116, 80, 154, 0.5);
+  outline-offset: 1px;
+}
+
+.rm-backdrop {
+  display: none;
+}
+
+/* Desktop: the menu button narrows the sidebar to icons. */
+@media (min-width: 1200px) {
+  .rm-shell.is-toggled {
+    --rm-sidebar: 76px;
+  }
+
+  .is-toggled .rm-logo-full,
+  .is-toggled .rm-nav-item span,
+  .is-toggled .rm-nav-chevron,
+  .is-toggled .rm-subnav,
+  .is-toggled .rm-account-label,
+  .is-toggled .rm-account-name,
+  .is-toggled .rm-account-chevron {
+    display: none;
+  }
+
+  .is-toggled .rm-logo-mark {
+    display: block;
+  }
+
+  .is-toggled .rm-nav-item {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .is-toggled .rm-account-tools {
+    flex-direction: column;
+  }
+
+  .is-toggled .rm-account-tools button {
+    flex: none;
+    padding: 0;
+  }
+
+  .is-toggled .rm-account-card {
+    justify-content: center;
+    padding: 5px;
+  }
+
+  .rm-menu-dot {
+    display: none;
+  }
+}
+
+/* Small screens: the menu button slides the sidebar in. */
+@media (max-width: 1199px) {
+  .rm-main {
+    margin-left: 0;
+  }
+
+  .rm-sidebar {
+    width: min(280px, 86vw);
+    visibility: hidden;
+    transform: translateX(-100%);
+    transition: transform 0.2s, visibility 0.2s;
+  }
+
+  .is-toggled .rm-sidebar {
+    visibility: visible;
+    transform: none;
+  }
+
+  .is-toggled .rm-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1025;
+    display: block;
+    background: rgba(34, 27, 43, 0.45);
+  }
+
+  .rm-sidebar-head {
+    justify-content: space-between;
+  }
+
+  .rm-sidebar-head .rm-sidebar-close {
+    display: grid;
+  }
+}
+
+@media (max-width: 575px) {
+  .rm-topbar {
+    gap: 6px;
+    min-height: 64px;
+    padding: 8px 12px;
+  }
+
+  .rm-shell .rm-main .content-page {
+    padding: 4px 0 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rm-sidebar,
+  .rm-main,
+  .rm-nav-item,
+  .rm-nav-chevron {
+    transition: none;
+  }
+}

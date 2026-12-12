@@ -11,6 +11,7 @@ import DashboardLayout from "../layouts/DashboardLayout.vue";
 import StaffInvitationView from "../views/StaffInvitationView.vue";
 import CustomerReferralView from "../views/CustomerReferralView.vue";
 import { useAuthStore } from "../stores/authStore";
+import { useOnboardingStore } from "../stores/onboardingStore";
 import { hasPermission } from "../helpers/authHelper";
 
 const routes = [
@@ -29,6 +30,12 @@ const routes = [
     path: "/business-selection",
     name: "BusinessSelection",
     component: () => import("../views/BusinessSelectionView.vue"),
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/onboarding",
+    name: "Onboarding",
+    component: () => import("../views/onboarding/OnboardingView.vue"),
     meta: { requiresAuth: true },
   },
   {
@@ -196,6 +203,20 @@ router.beforeEach((to, from) => {
   ) {
     return "/dashboard";
   }
+
+  return true;
+});
+
+// Owners who came through the new signup finish their setup first. The API
+// decides who that is; everyone else passes straight through.
+router.beforeEach(async (to) => {
+  if (!to.meta.requiresAuth) return true;
+
+  const locked = await useOnboardingStore().isLocked();
+  const isOnboarding = to.name === "Onboarding";
+
+  if (locked && !isOnboarding) return "/onboarding";
+  if (!locked && isOnboarding) return "/dashboard";
 
   return true;
 });

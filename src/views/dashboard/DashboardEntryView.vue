@@ -4,10 +4,14 @@ import { useAuthStore } from "../../stores/authStore";
 
 const authStore = useAuthStore();
 const Admin = defineAsyncComponent(() => import("../../components/dashboard/Admin.vue"));
+const SetupChecklist = defineAsyncComponent(() => import("../../components/dashboard/SetupChecklist.vue"));
 const HomeView = defineAsyncComponent(() => import("./HomeView.vue"));
 </script>
 
 <template>
   <Admin v-if="authStore.isSuperAdmin" />
-  <HomeView v-else />
+  <template v-else>
+    <SetupChecklist />
+    <HomeView />
+  </template>
 </template>

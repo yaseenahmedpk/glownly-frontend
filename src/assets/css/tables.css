@@ -1,0 +1,129 @@
+/* One look for every listing. Use table-class-name="rm-table" and the cell classes below. */
+.rm-shell .vue3-easy-data-table {
+  --easy-table-border: 1px solid #f1f2f6;
+  --easy-table-row-border: 1px solid #f1f2f6;
+  --easy-table-header-font-size: 12px;
+  --easy-table-header-font-color: #6b7280;
+  --easy-table-header-background-color: #f9fafb;
+  --easy-table-header-height: 44px;
+  --easy-table-header-item-padding: 10px 16px;
+  --easy-table-body-row-height: 60px;
+  --easy-table-body-row-font-size: 14px;
+  --easy-table-body-row-font-color: #374151;
+  --easy-table-body-row-hover-background-color: #faf8fc;
+  --easy-table-body-item-padding: 10px 16px;
+  --easy-table-footer-font-size: 13px;
+  --easy-table-footer-font-color: #6b7280;
+  --easy-table-footer-padding: 12px 20px;
+  --easy-table-footer-height: 52px;
+
+  border-radius: 12px;
+  background: #fff;
+}
+
+/* For tables with many columns. */
+.rm-shell .rm-table-tight {
+  --easy-table-header-item-padding: 10px 8px;
+  --easy-table-body-item-padding: 10px 8px;
+}
+
+.rm-shell .vue3-easy-data-table__main {
+  border-radius: 12px 12px 0 0;
+}
+
+.rm-shell .vue3-easy-data-table__footer {
+  border-radius: 0 0 12px 12px;
+}
+
+.rm-shell .vue3-easy-data-table__header th {
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Main column, such as a name or title. */
+.rm-cell-main {
+  display: inline-block;
+  min-width: 110px;
+  color: #1a1a2e;
+  font-weight: 700;
+}
+
+/* Long text: two lines at most, the rest is in the title attribute. */
+.rm-cell-clip {
+  display: -webkit-box;
+  min-width: 180px;
+  max-width: 360px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.rm-chip {
+  display: inline-block;
+  margin: 2px 4px 2px 0;
+  padding: 3px 10px;
+  border-radius: 8px;
+  background: rgba(154, 119, 188, 0.1);
+  color: #7b5aa0;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.rm-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #f1f2f4;
+  color: #5f6673;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.rm-pill::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  content: "";
+}
+
+.rm-pill.is-success { background: #e8f8ef; color: #17804a; }
+.rm-pill.is-warning { background: #fff6e0; color: #8f6808; }
+.rm-pill.is-danger { background: #fdecea; color: #c03224; }
+.rm-pill.is-dark { background: #e5e7eb; color: #1a1a2e; }
+
+.rm-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.rm-actions button {
+  padding: 0;
+  border: 0;
+  background: none;
+  line-height: 0;
+}
+
+.rm-actions svg {
+  box-sizing: border-box;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  margin: 0 !important;
+  padding: 6px;
+  border-radius: 8px;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.rm-actions svg:hover {
+  background: color-mix(in srgb, currentColor 18%, transparent);
+  transform: translateY(-1px);
+}

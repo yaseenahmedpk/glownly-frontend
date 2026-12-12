@@ -1,288 +1,254 @@
 <script setup>
-import { onMounted, ref, computed, onUnmounted } from "vue";
-import { useAuthStore } from "../../stores/authStore";
-import { initEcho, getEcho } from "../../services/echo";
-import { useToast } from "../../helpers/useToast";
-import { useI18n } from "vue-i18n";
-import { getDashboardStats } from "../../services/dashboardService";
-import { getBranches } from "../../services/branchService";
-import { handleApiError } from "../../helpers/handleApiError";
-import { VueDatePicker } from "@vuepic/vue-datepicker";
-import "@vuepic/vue-datepicker/dist/main.css";
-import AnnualLeaveCalendar from "../../components/dashboard/AnnualLeaveCalendar.vue";
-import LeaveDetailsModal from "../../components/dashboard/LeaveDetailsModal.vue";
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useAuthStore } from '../../stores/authStore'
+import { initEcho, getEcho } from '../../services/echo'
+import { useToast } from '../../helpers/useToast'
+import { getBusinessDashboard } from '../../services/dashboardService'
+import { getBranches } from '../../services/branchService'
+import AppIcon from '../../components/common/AppIcon.vue'
+import EarningsChart from '../../components/dashboard/EarningsChart.vue'
+import AttendanceToday from '../../components/dashboard/AttendanceToday.vue'
+import AnnualLeaveCalendar from '../../components/dashboard/AnnualLeaveCalendar.vue'
+import LeaveDetailsModal from '../../components/dashboard/LeaveDetailsModal.vue'
+import '../../assets/css/dashboard-overview.css'
 
-const { locale } = useI18n();
-const authStore = useAuthStore();
-const { toast } = useToast();
+const PERIODS = [7, 30, 90, 365]
 
-const dateRange = ref(null);
-const stats = ref(null);
-const presentEmployees = ref(0);
-const loading = ref(false);
-const branches = ref([]);
-const selectedBranchId = ref("");
-const selectedEvent = ref(null);
+const { t, locale } = useI18n()
+const authStore = useAuthStore()
+const { toast } = useToast()
 
-const selectedBusinessId = computed(() => authStore.company?.id ?? "");
+const data = ref(null)
+const loading = ref(true)
+const failed = ref(false)
+const branches = ref([])
+const branchId = ref('')
+const days = ref(7)
+const selectedEvent = ref(null)
 
-const handleEventClick = (event) => {
-  selectedEvent.value = event;
-};
+const businessId = computed(() => authStore.company?.id ?? null)
+const dateLocale = computed(() => (locale.value === 'ms' ? 'ms-MY' : 'en-GB'))
 
-const totalBranches = computed(() => stats.value?.total_branches ?? 0);
-
-const fetchStats = async () => {
-  if (!selectedBusinessId.value) return;
-  loading.value = true;
-  try {
-    const params = { business_id: selectedBusinessId.value };
-    if (selectedBranchId.value) {
-      params.branch_id = selectedBranchId.value;
+// Only the answer to the latest question counts.
+let requestId = 0
+const load = async () => {
+    const id = ++requestId
+    if (!businessId.value) {
+        loading.value = false
+        return
     }
-    if (dateRange.value && Array.isArray(dateRange.value) && dateRange.value.length === 2) {
-      params.from = dateRange.value[0]?.toISOString().split("T")[0];
-      params.to = dateRange.value[1]?.toISOString().split("T")[0];
+    loading.value = true
+    failed.value = false
+    try {
+        const params = { days: days.value }
+        if (branchId.value) params.branch_id = branchId.value
+        const response = await getBusinessDashboard(businessId.value, params)
+        if (id === requestId) data.value = response.data.data
+    } catch {
+        if (id === requestId) failed.value = true
+    } finally {
+        if (id === requestId) loading.value = false
     }
-    const response = await getDashboardStats(params);
-    stats.value = response.data;
-    presentEmployees.value = response.data?.present_staff ?? 0;
-  } catch (err) {
-    console.error(err);
-  } finally {
-    loading.value = false;
-  }
-};
+}
+watch([days, branchId], load)
 
-const fetchBranches = async () => {
-  const companyId = selectedBusinessId.value;
-  if (!companyId) return;
-  try {
-    const response = await getBranches(companyId);
-    branches.value = response?.data?.branches ?? [];
-  } catch (err) {
-    console.error(err);
-  }
-};
+const loadBranches = async () => {
+    if (!businessId.value) return
+    try {
+        const response = await getBranches(businessId.value)
+        branches.value = response.data?.branches ?? []
+    } catch {
+        // Without the list the dashboard still shows all branches together.
+        branches.value = []
+    }
+}
 
-const totalStaff = computed(() => stats.value?.total_staff ?? 0);
-const absentStaff = computed(() => stats.value?.absent_staff ?? 0);
-const onLeaveStaff = computed(() => stats.value?.on_leave_staff ?? 0);
-const presentStaff = computed(() => presentEmployees.value);
+const money = (amount) => {
+    const symbol = data.value?.currency || ''
+    const number = new Intl.NumberFormat('en-MY', {
+        minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
+        maximumFractionDigits: 2,
+    }).format(amount)
+    return symbol.length > 2 ? `${symbol} ${number}` : `${symbol}${number}`
+}
 
-const submitDates = () => {
-  fetchStats();
-};
-
-const resetFilters = () => {
-  dateRange.value = null;
-  selectedBranchId.value = "";
-  fetchStats();
-};
-
-const showNotification = (message) => {
-  toast(message, "success", 4000);
-  playNotificationSound();
-};
+const today = computed(() => new Date(`${data.value.date}T12:00:00`))
+const todayLabel = computed(() => today.value.toLocaleDateString(dateLocale.value, {
+    weekday: 'long', day: 'numeric', month: 'long',
+}))
+const weekday = computed(() => today.value.toLocaleDateString(dateLocale.value, { weekday: 'long' }))
+const hasEarnings = computed(() => data.value.earnings.points.some((point) => point.amount))
 
 const playNotificationSound = () => {
-  try {
-    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    const osc = audioCtx.createOscillator();
-    const gainNode = audioCtx.createGain();
-    osc.connect(gainNode);
-    gainNode.connect(audioCtx.destination);
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(880, audioCtx.currentTime);
-    osc.frequency.setValueAtTime(1100, audioCtx.currentTime + 0.1);
-    gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
-    gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
-    osc.start(audioCtx.currentTime);
-    osc.stop(audioCtx.currentTime + 0.3);
-  } catch (e) {
-    // no-op
-  }
-};
-
-const handleAttendanceNotification = (payload) => {
-  const data = payload?.data || {};
-  const staff = data.staff_name ?? "";
-  const branch = data.branch_name ?? "";
-
-  const message =
-    locale.value === "ms"
-      ? `${staff} telah hadir di cawangan ${branch}`
-      : `${staff} checked in at ${branch} branch`;
-
-  if (payload?.type === "attendance_alert") {
-    presentEmployees.value += 1;
-  }
-  showNotification(message);
-};
-
-onMounted(() => {
-  fetchStats();
-  fetchBranches();
-  const token = authStore.token;
-  if (!token) return;
-  const echo = initEcho(token);
-  console.log("[Reverb] Echo instance:", echo ? "created" : "null");
-  if (echo?.connector?.connection) {
-    console.log("[Reverb] Connector connection state:", echo.connector.connection.connection);
-    echo.connector.connection.bind("connected", () => {
-      console.log("[Reverb] Connected");
-    });
-    echo.connector.connection.bind("disconnected", () => {
-      console.log("[Reverb] Disconnected");
-    });
-  }
-  const businessId = selectedBusinessId.value;
-  if (businessId) {
-    echo.private(`attendance.${businessId}`).listen(".attendance.notification", handleAttendanceNotification);
-  }
-  echo.channel("test-channel").listen(".test.message", (payload) => {
-    console.log("[Reverb] Test channel message:", payload);
-  });
-});
-
-onUnmounted(() => {
-  const businessId = selectedBusinessId.value;
-  if (businessId) {
-    const echo = getEcho();
-    if (echo) {
-      echo.leave(`attendance.${businessId}`);
+    try {
+        const audio = new (window.AudioContext || window.webkitAudioContext)()
+        const oscillator = audio.createOscillator()
+        const gain = audio.createGain()
+        oscillator.connect(gain)
+        gain.connect(audio.destination)
+        oscillator.type = 'sine'
+        oscillator.frequency.setValueAtTime(880, audio.currentTime)
+        oscillator.frequency.setValueAtTime(1100, audio.currentTime + 0.1)
+        gain.gain.setValueAtTime(0.3, audio.currentTime)
+        gain.gain.exponentialRampToValueAtTime(0.01, audio.currentTime + 0.3)
+        oscillator.start(audio.currentTime)
+        oscillator.stop(audio.currentTime + 0.3)
+    } catch {
+        // Sound is a bonus; browsers may refuse it.
     }
-  }
-  const echo = getEcho();
-  if (echo) {
-    echo.leave("test-channel");
-  }
-});
+}
+
+const handleAttendance = (payload) => {
+    const staff = payload?.data?.staff_name ?? ''
+    const branch = payload?.data?.branch_name ?? ''
+    toast(locale.value === 'ms'
+        ? `${staff} telah hadir di cawangan ${branch}`
+        : `${staff} checked in at ${branch} branch`, 'success', 4000)
+    playNotificationSound()
+    if (payload?.type === 'attendance_alert') load()
+}
+
+let channel = null
+onMounted(() => {
+    load()
+    loadBranches()
+    if (authStore.token && businessId.value) {
+        channel = `attendance.${businessId.value}`
+        initEcho(authStore.token)?.private(channel).listen('.attendance.notification', handleAttendance)
+    }
+})
+onUnmounted(() => {
+    if (channel) getEcho()?.leave(channel)
+})
 </script>
 
 <template>
-  <div class="row">
-    <div class="col-md-12 mb-4">
-      <div class="d-flex flex-nowrap justify-content-between align-items-center mb-2">
-        <h4 class="font-weight-bold">{{ $t("overview") }}</h4>
-        <div class="d-flex flex-nowrap align-items-center gap-3">
-          <select v-model="selectedBranchId" class="form-select" style="min-width: 180px; max-width: 200px;" @change="fetchStats">
-            <option value="">{{ $t("all_branches") }}</option>
-            <option v-for="branch in branches" :key="branch.id" :value="branch.id">
-              {{ branch.name }}
-            </option>
-          </select>
-          <VueDatePicker v-model="dateRange" range placeholder="Select Date Range" style="min-width: 220px; max-width: 240px;" />
-          <button type="button" class="btn btn-outline-secondary" @click="resetFilters">
-            {{ $t("reset") || "Reset" }}
-          </button>
-          <button type="button" class="btn btn-primary" @click="submitDates">
-            {{ $t("submit") }}
-          </button>
+    <Teleport defer to="#topbar-slot">
+        <div class="db-heading">
+            <div>
+                <h1>{{ $t('dashboard') }}</h1>
+                <p v-if="data">{{ $t('db_subtitle', { date: todayLabel }) }}</p>
+            </div>
+            <select v-if="branches.length > 1" v-model="branchId" class="db-branch" :aria-label="$t('db_branch')">
+                <option value="">{{ $t('all_branches') }}</option>
+                <option v-for="branch in branches" :key="branch.id" :value="branch.id">{{ branch.name }}</option>
+            </select>
         </div>
-      </div>
+    </Teleport>
+
+    <div v-if="failed" class="db-card db-empty mb-3" role="alert">
+        <p>{{ $t('db_load_failed') }}</p>
+        <button type="button" class="btn btn-sm btn-outline-primary" @click="load">{{ $t('retry') }}</button>
+    </div>
+    <div v-else-if="!data && loading" class="db-loading">
+        <div class="spinner-border" role="status"><span class="sr-only">{{ $t('loading') }}</span></div>
     </div>
 
-    <div class="col-lg-12 col-md-12">
-      <div class="row">
-        <div class="col-md-4 mb-2">
-          <div class="status-card purple">
-            <div class="d-flex align-items-center">
-              <div class="status-icon purple mr-3">
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-                </svg>
-              </div>
-              <div>
-                <p class="status-label mb-1">{{ $t("total_branches") }}</p>
-                <div class="d-flex flex-wrap justify-content-start align-items-center">
-                  <div v-if="loading" class="spinner-border spinner-border-sm" role="status"><span class="sr-only">Loading</span></div>
-                  <h5 v-else class="status-number mb-0">{{ totalBranches }}</h5>
-                </div>
-              </div>
-            </div>
-          </div>
+    <div v-if="data && !failed" class="db" :class="{ 'is-refreshing': loading }" :aria-busy="loading">
+        <div v-if="data.today" class="db-stats">
+            <section class="db-card db-stat">
+                <h2>{{ $t('db_earnings_today') }}</h2>
+                <span class="db-stat-icon"><AppIcon name="card" /></span>
+                <strong>{{ money(data.today.earnings) }}</strong>
+                <p>{{ $t('db_from_visits', { count: data.today.completed_visits }) }}</p>
+            </section>
+            <section class="db-card db-stat">
+                <h2>{{ $t('db_visits_today') }}</h2>
+                <span class="db-stat-icon"><AppIcon name="calendar" /></span>
+                <strong>{{ data.visits.total }}</strong>
+                <p>{{ $t('db_visits_split', {
+                    completed: data.today.completed_visits, progress: data.today.in_progress_visits,
+                }) }}</p>
+            </section>
+            <section class="db-card db-stat">
+                <h2>{{ $t('db_new_customers') }}</h2>
+                <span class="db-stat-icon"><AppIcon name="customers" /></span>
+                <strong>{{ data.today.new_customers }}</strong>
+                <p v-if="data.today.new_customers_change">
+                    <span :class="data.today.new_customers_change > 0 ? 'is-up' : 'is-down'">{{
+                        data.today.new_customers_change > 0 ? '+' : '−'
+                    }}{{ Math.abs(data.today.new_customers_change) }}</span>
+                    {{ $t('db_compared', { day: weekday }) }}
+                </p>
+                <p v-else>{{ $t('db_same_as', { day: weekday }) }}</p>
+            </section>
+            <section class="db-card db-stat">
+                <h2>{{ $t('db_staff_present') }}</h2>
+                <span class="db-stat-icon"><AppIcon name="clock" /></span>
+                <strong>{{ data.attendance.present }} / {{ data.attendance.total }}</strong>
+                <p>{{ $t('db_staff_on_leave', { count: data.attendance.on_leave }) }}</p>
+            </section>
         </div>
-        <div class="col-md-4 mb-2">
-          <div class="status-card purple">
-            <div class="d-flex align-items-center">
-              <div class="status-icon purple mr-3">
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
-                </svg>
-              </div>
-              <div>
-                <p class="status-label mb-1">{{ $t("total_employees") }}</p>
-                <div class="d-flex flex-wrap justify-content-start align-items-center">
-                  <div v-if="loading" class="spinner-border spinner-border-sm" role="status"><span class="sr-only">Loading</span></div>
-                  <h5 v-else class="status-number mb-0">{{ totalStaff }}</h5>
-                </div>
-              </div>
-            </div>
-          </div>
+
+        <div class="db-grid" :class="{ 'is-limited': !data.today }">
+            <section v-if="data.earnings" class="db-card db-earnings">
+                <header class="db-card-head">
+                    <h2>{{ $t('db_earnings') }}</h2>
+                    <div class="db-periods" role="group" :aria-label="$t('db_earnings')">
+                        <button v-for="period in PERIODS" :key="period" type="button" :aria-pressed="days === period"
+                            :aria-label="$t(`db_period_${period}`)" @click="days = period">
+                            {{ $t(`db_short_${period}`) }}
+                        </button>
+                    </div>
+                </header>
+                <p class="db-total">
+                    <strong>{{ money(data.earnings.total) }}</strong> {{ $t(`db_period_${data.earnings.days}`) }}
+                </p>
+                <EarningsChart v-if="hasEarnings" :points="data.earnings.points" :unit="data.earnings.unit"
+                    :locale="dateLocale" :format-money="money"
+                    :caption="`${$t('db_earnings')}: ${$t(`db_period_${data.earnings.days}`)}`" />
+                <div v-else class="db-empty"><p>{{ $t('db_no_earnings') }}</p></div>
+            </section>
+
+            <section v-if="data.visits" class="db-card db-visits">
+                <header class="db-card-head">
+                    <h2>{{ $t('db_todays_visits') }}</h2>
+                    <small>{{ $t('db_total', { count: data.visits.total }) }}</small>
+                </header>
+                <ul v-if="data.visits.items.length" class="db-visit-list">
+                    <li v-for="visit in data.visits.items" :key="visit.id">
+                        <div class="db-visit-time">
+                            <strong>{{ visit.time }}</strong>
+                            <small>{{ visit.amount === null ? '–' : money(visit.amount) }}</small>
+                        </div>
+                        <div class="db-visit-who">
+                            <strong>{{ visit.customer || $t('db_guest') }}</strong>
+                            <small>{{ visit.staff }}</small>
+                        </div>
+                        <span class="db-pill" :class="{ 'is-progress': visit.status === 'in_progress' }">
+                            {{ $t(visit.status === 'in_progress' ? 'db_in_progress' : 'db_completed') }}
+                        </span>
+                    </li>
+                </ul>
+                <div v-else class="db-empty"><p>{{ $t('db_no_visits') }}</p></div>
+                <p v-if="data.visits.total > data.visits.items.length" class="db-note">
+                    {{ $t('db_latest', { count: data.visits.items.length }) }}
+                </p>
+            </section>
+
+            <section v-if="data.top_staff" class="db-card">
+                <header class="db-card-head">
+                    <h2>{{ $t('db_top_staff') }}</h2>
+                    <small>{{ $t('db_share') }} · {{ $t(`db_period_${data.earnings.days}`) }}</small>
+                </header>
+                <ul v-if="data.top_staff.length" class="db-bars">
+                    <li v-for="staff in data.top_staff" :key="staff.id">
+                        <div>
+                            <span>{{ staff.name }}</span>
+                            <small>{{ $t('db_visit_count', { count: staff.visits }) }}</small>
+                            <strong>{{ staff.share }}%</strong>
+                        </div>
+                        <i aria-hidden="true"><b :style="{ width: `${staff.share}%` }"></b></i>
+                    </li>
+                </ul>
+                <div v-else class="db-empty"><p>{{ $t('db_no_top_staff') }}</p></div>
+            </section>
+
+            <AttendanceToday :attendance="data.attendance" />
         </div>
-        <div class="col-md-4">
-          <div class="status-card primary">
-            <div class="d-flex align-items-center">
-              <div class="status-icon primary mr-3">
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 01-1.043 3.296 3.745 3.745 0 01-3.296 1.043A3.745 3.745 0 0112 21a3.745 3.745 0 01-3.068-1.593 3.746 3.746 0 01-3.296-1.043 3.745 3.745 0 01-1.043-3.296A3.745 3.745 0 013 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 011.043-3.296 3.746 3.746 0 013.296-1.043A3.746 3.746 0 0112 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 013.296 1.043 3.746 3.746 0 011.043 3.296A3.745 3.745 0 0121 12z" />
-                </svg>
-              </div>
-              <div>
-                <p class="status-label mb-1">{{ $t("present_employees") }}</p>
-                <div class="d-flex flex-wrap justify-content-start align-items-center">
-                  <div v-if="loading" class="spinner-border spinner-border-sm" role="status"><span class="sr-only">Loading</span></div>
-                  <h5 v-else class="status-number mb-0">{{ presentStaff }}</h5>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="col-md-4">
-          <div class="status-card danger">
-            <div class="d-flex align-items-center">
-              <div class="status-icon danger mr-3">
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </div>
-              <div>
-                <p class="status-label mb-1">{{ $t("absent_employees") }}</p>
-                <div class="d-flex flex-wrap justify-content-start align-items-center">
-                  <div v-if="loading" class="spinner-border spinner-border-sm" role="status"><span class="sr-only">Loading</span></div>
-                  <h5 v-else class="status-number mb-0">{{ absentStaff }}</h5>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="col-md-4">
-          <div class="status-card warning">
-            <div class="d-flex align-items-center">
-              <div class="status-icon warning mr-3">
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
-                </svg>
-              </div>
-              <div>
-                <p class="status-label mb-1">{{ $t("on_leave_staff") }}</p>
-                <div class="d-flex flex-wrap justify-content-start align-items-center">
-                  <div v-if="loading" class="spinner-border spinner-border-sm" role="status"><span class="sr-only">Loading</span></div>
-                  <h5 v-else class="status-number mb-0">{{ onLeaveStaff }}</h5>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
     </div>
 
-    <div class="col-lg-12 col-md-12 mt-4">
-      <AnnualLeaveCalendar @event-click="handleEventClick" />
-    </div>
-
+    <AnnualLeaveCalendar @event-click="selectedEvent = $event" />
     <LeaveDetailsModal :event="selectedEvent" />
-  </div>
 </template>
-

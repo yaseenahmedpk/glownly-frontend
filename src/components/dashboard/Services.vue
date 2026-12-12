@@ -50,9 +50,12 @@ const headers = computed(() => {
 <template>
     <Vue3EasyDataTable :headers="headers" :items="services" :loading="loading" :search-field="['id', 'name']"
         :search-value="''" :sort-by="'id'" :sort-type="'asc'" :rows-per-page="10"
-        :rows-per-page-message="'Rows per page:'" :rows-of-page-separator-message="'of'"
-        :empty-message="'No data found'" :buttons-pagination="true" theme-color="#007bff"
-        table-class-name="customize-vue-table table table-bordered">
+        :rows-per-page-message="$t('activity_rows_per_page')" :rows-of-page-separator-message="$t('activity_of')"
+        :empty-message="$t('no_data_found')" :buttons-pagination="true" theme-color="#9A77BC"
+        table-class-name="rm-table" :hide-footer="services.length <= 10">
+        <template #item-name="item">
+            <span class="rm-cell-main">{{ item.name }}</span>
+        </template>
         <template #item-category_name="item">
             <span>{{ item.category?.name || '-' }}</span>
         </template>
@@ -68,12 +71,12 @@ const headers = computed(() => {
             <span>{{ item.duration_minutes ? item.duration_minutes + ' min' : '-' }}</span>
         </template>
         <template #item-is_active="item">
-            <span :class="item.is_active ? 'text-success' : 'text-danger'">
+            <span class="rm-pill" :class="item.is_active ? 'is-success' : 'is-danger'">
                 {{ item.is_active ? t('active') : t('inactive') }}
             </span>
         </template>
         <template #item-action="item">
-            <div>
+            <div class="rm-actions">
                 <svg v-if="hasPermission('can_edit_service')"
                     xmlns="http://www.w3.org/2000/svg" width="18" style="color:green;cursor: pointer;"
                     @click="selectService(item)" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"

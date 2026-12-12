@@ -514,7 +514,7 @@ const doughnutOptions = {
                   <td>{{ b.account_type }}</td>
                   <td>{{ b.package || "—" }}</td>
                   <td>
-                    <span class="sa-status" :class="b.status ? 'on' : 'off'">
+                    <span class="rm-pill" :class="b.status ? 'is-success' : 'is-danger'">
                       {{ b.status ? $t("sa_active") : $t("sa_inactive") }}
                     </span>
                   </td>
@@ -577,8 +577,10 @@ const doughnutOptions = {
 .sa-legend li:last-child { border-bottom: 0; }
 .sa-legend .dot { width: 10px; height: 10px; border-radius: 50%; }
 
-.sa-table th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: #6b7280; border-top: 0; white-space: nowrap; }
-.sa-table td { vertical-align: middle; font-size: 14px; }
+.sa-table th { padding: 12px 16px; border: 0; background: #f9fafb; color: #6b7280; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; white-space: nowrap; }
+.sa-table td { height: 60px; padding: 10px 16px; border-top: 1px solid #f1f2f6; color: #374151; font-size: 14px; vertical-align: middle; }
+.sa-table tbody tr:hover { background: #faf8fc; }
+.sa-table td.font-weight-bold { color: #1a1a2e; }
 .sa-eye-btn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 1px solid #e0e3ea; border-radius: 8px; background: #fff; color: #4b5563; cursor: pointer; transition: all 0.15s; }
 .sa-eye-btn:hover { background: #eef2ff; border-color: #c7d2fe; color: #4338ca; }
 

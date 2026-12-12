@@ -1,4 +1,4 @@
-/* Business signup. Every class is prefixed with su-, so no other screen is
+/* Login and business signup. Every class is prefixed with su-, so no other screen is
    affected. The .su-page prefix outranks the global theme's element styles. */
 .su-page {
   --su-brand: #74509a;
@@ -62,11 +62,14 @@
 
 .su-aside {
   position: sticky;
-  top: 0;
+  top: 16px;
   flex: 0 1 44%;
   display: flex;
   align-items: flex-end;
-  height: 100vh;
+  height: calc(100vh - 32px);
+  margin: 16px 16px 16px 0;
+  overflow: hidden;
+  border-radius: 24px;
   background-color: var(--su-brand-dark);
   background-position: center 30%;
   background-size: cover;
@@ -84,8 +87,10 @@
 }
 
 .su-page .su-aside-title {
+  text-wrap: balance;
   margin-bottom: 8px;
-  font-size: 28px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 32px;
   font-weight: 700;
   line-height: 1.25;
 }
@@ -137,7 +142,8 @@
 /* Text */
 .su-page .su-title {
   margin-bottom: 6px;
-  font-size: 28px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 32px;
   font-weight: 700;
   line-height: 1.25;
 }
@@ -261,6 +267,26 @@
   margin-bottom: 6px;
   color: var(--su-ink);
   font-weight: 700;
+}
+
+.su-label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.su-label-row .su-link {
+  font-size: 14px;
+}
+
+.su-page .su-alert {
+  margin-bottom: 20px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #fdecea;
+  color: var(--su-error);
+  font-weight: 500;
 }
 
 /* 16px text keeps iOS from zooming into the field. Left padding is not set

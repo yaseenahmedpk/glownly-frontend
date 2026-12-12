@@ -594,33 +594,39 @@ onMounted(() => {
                             :items="tableItems"
                             :loading="loading"
                             :rows-per-page="10"
-                            :pagination-info="{ text: t('no_data') }"
+                            :rows-per-page-message="$t('activity_rows_per_page')"
+                            :rows-of-page-separator-message="$t('activity_of')"
+                            :hide-footer="tableItems.length <= 10"
+                            buttons-pagination
+                            theme-color="#9A77BC"
+                            table-class-name="rm-table"
+                            class="rm-table-tight"
                         >
                             <template #item-staff_name="item">
                                 <div class="d-flex align-items-center gap-2">
                                     <img
                                         :src="item.profile_pic || defaultProfilePic"
-                                        class="avatar-sm rounded-circle"
+                                        class="avatar-sm rounded-circle mr-2"
                                         :alt="item.staff_name"
                                         @error="$event.target.src = defaultProfilePic"
                                     />
-                                    <span class="fw-semibold">{{ item.staff_name }}</span>
+                                    <span class="rm-cell-main">{{ item.staff_name }}</span>
                                 </div>
                             </template>
                             <template #item-basic_salary="item">
-                                <span class="fw-semibold text-success">{{ item.basic_salary }}</span>
+                                <span class="fw-semibold text-success text-nowrap">{{ item.basic_salary }}</span>
                             </template>
                             <template #item-allowance="item">
-                                <span class="fw-semibold">{{ item.allowance }}</span>
+                                <span class="fw-semibold text-nowrap">{{ item.allowance }}</span>
                             </template>
                             <template #item-bonus="item">
-                                <span class="fw-semibold">{{ item.bonus }}</span>
+                                <span class="fw-semibold text-nowrap">{{ item.bonus }}</span>
                             </template>
                             <template #item-deduction="item">
-                                <span :class="item.deduction ? 'text-danger' : 'text-muted'">{{ item.deduction }}</span>
+                                <span class="text-nowrap" :class="item.deduction ? 'text-danger' : 'text-muted'">{{ item.deduction }}</span>
                             </template>
                             <template #item-net_salary="item">
-                                <span class="fw-semibold">{{ item.net_salary }}</span>
+                                <span class="fw-semibold text-nowrap">{{ item.net_salary }}</span>
                             </template>
                             <template #item-run_status="item">
                                 <span class="pay-status" :class="'pay-status-' + String(item.run_status).toLowerCase()">{{ item.run_status }}</span>
@@ -837,34 +843,11 @@ onMounted(() => {
 }
 
 .avatar-sm {
+    flex: none;
     width: 36px;
     height: 36px;
     object-fit: cover;
     border: 1px solid #e5e7eb;
-}
-
-:deep(.easy-data-table) {
-    border-radius: 12px;
-    overflow: hidden;
-    border: 1px solid #e5e7eb;
-}
-
-:deep(.easy-data-table th) {
-    background: #f8f9fb !important;
-    color: #374151 !important;
-    font-weight: 600 !important;
-    font-size: 13px !important;
-    text-transform: uppercase;
-    letter-spacing: 0.3px;
-}
-
-:deep(.easy-data-table tbody tr) {
-    height: 64px;
-}
-
-:deep(.easy-data-table tbody td) {
-    padding-top: 14px !important;
-    padding-bottom: 14px !important;
 }
 
 :deep(.vue-date-picker) {

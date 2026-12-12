@@ -43,14 +43,17 @@ const headers = computed(() => {
 <template>
     <Vue3EasyDataTable :headers="headers" :items="serviceCategories" :loading="loading" :search-field="['id', 'name']"
         :search-value="''" :sort-by="'id'" :sort-type="'asc'" :rows-per-page="10"
-        :rows-per-page-message="'Rows per page:'" :rows-of-page-separator-message="'of'"
-        :empty-message="'No data found'" :buttons-pagination="true" theme-color="#007bff"
-        table-class-name="customize-vue-table table table-bordered">
+        :rows-per-page-message="$t('activity_rows_per_page')" :rows-of-page-separator-message="$t('activity_of')"
+        :empty-message="$t('no_data_found')" :buttons-pagination="true" theme-color="#9A77BC"
+        table-class-name="rm-table" :hide-footer="serviceCategories.length <= 10">
+        <template #item-name="item">
+            <span class="rm-cell-main">{{ item.name }}</span>
+        </template>
         <template #item-description="item">
             <span class="text-muted">{{ item.description || '-' }}</span>
         </template>
         <template #item-action="item">
-            <div>
+            <div class="rm-actions">
                 <svg v-if="hasPermission('can_edit_service_category')"
                     xmlns="http://www.w3.org/2000/svg" width="18" style="color:green;cursor: pointer;"
                     @click="selectServiceCategory(item)" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"

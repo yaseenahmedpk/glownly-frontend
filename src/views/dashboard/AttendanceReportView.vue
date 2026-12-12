@@ -515,17 +515,22 @@ onMounted(() => {
                             :items="tableItems"
                             :loading="loading"
                             :rows-per-page="10"
-                            :pagination-info="{ text: t('no_data') }"
+                            :rows-per-page-message="$t('activity_rows_per_page')"
+                            :rows-of-page-separator-message="$t('activity_of')"
+                            :hide-footer="tableItems.length <= 10"
+                            buttons-pagination
+                            theme-color="#9A77BC"
+                            table-class-name="rm-table"
                         >
                             <template #item-staff_name="item">
                                 <div class="d-flex align-items-center gap-2">
                                     <img
                                         :src="item.profile_pic || defaultProfilePic"
-                                        class="avatar-sm rounded-circle"
+                                        class="avatar-sm rounded-circle mr-2"
                                         :alt="item.staff_name"
                                         @error="$event.target.src = defaultProfilePic"
                                     />
-                                    <span class="fw-semibold">{{ item.staff_name }}</span>
+                                    <span class="rm-cell-main">{{ item.staff_name }}</span>
                                 </div>
                             </template>
                             <template #item-status="item">
@@ -728,34 +733,11 @@ onMounted(() => {
 }
 
 .avatar-sm {
+    flex: none;
     width: 36px;
     height: 36px;
     object-fit: cover;
     border: 1px solid #e5e7eb;
-}
-
-:deep(.easy-data-table) {
-    border-radius: 12px;
-    overflow: hidden;
-    border: 1px solid #e5e7eb;
-}
-
-:deep(.easy-data-table th) {
-    background: #f8f9fb !important;
-    color: #374151 !important;
-    font-weight: 600 !important;
-    font-size: 13px !important;
-    text-transform: uppercase;
-    letter-spacing: 0.3px;
-}
-
-:deep(.easy-data-table tbody tr) {
-    height: 64px;
-}
-
-:deep(.easy-data-table tbody td) {
-    padding-top: 14px !important;
-    padding-bottom: 14px !important;
 }
 
 :deep(.vue-date-picker) {

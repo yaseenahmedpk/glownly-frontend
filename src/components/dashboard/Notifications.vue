@@ -52,17 +52,23 @@ const headers = computed(() => {
 <template>
     <Vue3EasyDataTable :headers="headers" :items="notifications" :loading="loading"
         :search-field="['id', 'title', 'message', 'user.full_name']" :search-value="''" :sort-by="'id'" :sort-type="'asc'"
-        :rows-per-page="10" :rows-per-page-message="'Rows per page:'" :rows-of-page-separator-message="'of'"
-        :empty-message="'No data found'" :buttons-pagination="true" theme-color="#007bff"
-        table-class-name="customize-vue-table table table-bordered">
+        :rows-per-page="10" :rows-per-page-message="$t('activity_rows_per_page')" :rows-of-page-separator-message="$t('activity_of')"
+        :empty-message="$t('no_data_found')" :buttons-pagination="true" theme-color="#9A77BC"
+        table-class-name="rm-table" :hide-footer="notifications.length <= 10">
+        <template #item-title="item">
+            <span class="rm-cell-main">{{ item.title }}</span>
+        </template>
+        <template #item-message="item">
+            <span class="rm-cell-clip" :title="item.message">{{ item.message }}</span>
+        </template>
         <template #item-is_read="item">
-            <span>{{ item.read_at ? $t('yes') : $t('no') }}</span>
+            <span class="rm-pill" :class="{ 'is-success': item.read_at }">{{ item.read_at ? $t('yes') : $t('no') }}</span>
         </template>
         <template #item-read_at="item">
             <span>{{ item.read_at || '-' }}</span>
         </template>
         <template #item-action="item">
-            <div>
+            <div class="rm-actions">
                 <svg v-if="hasPermission('can_edit_notification')"
                     xmlns="http://www.w3.org/2000/svg" width="18" style="color:green;cursor: pointer;"
                     @click="selectNotification(item)" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"

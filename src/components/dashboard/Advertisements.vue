@@ -112,19 +112,22 @@ const headers = computed(() => {
 <template>
     <Vue3EasyDataTable :headers="headers" :items="advertisements" :loading="loading" :search-field="['id', 'title', 'type', 'advertiser_name', 'placements']"
         :search-value="''" :sort-by="'id'" :sort-type="'asc'" :rows-per-page="10"
-        :rows-per-page-message="'Rows per page:'" :rows-of-page-separator-message="'of'"
-        :empty-message="'No data found'" :buttons-pagination="true" theme-color="#007bff"
-        table-class-name="customize-vue-table table table-bordered">
+        :rows-per-page-message="$t('activity_rows_per_page')" :rows-of-page-separator-message="$t('activity_of')"
+        :empty-message="$t('no_data_found')" :buttons-pagination="true" theme-color="#9A77BC"
+        table-class-name="rm-table" :hide-footer="advertisements.length <= 10">
+        <template #item-title="item">
+            <span class="rm-cell-main">{{ item.title }}</span>
+        </template>
         <template #item-placements="item">
             <span v-if="item.placements && item.placements.length">
-                <span v-for="p in item.placements" :key="p.id" class="badge" style="background: rgba(154, 119, 188, 0.1); color: #9A77BC; border-radius: 6px; font-size: 12px; font-weight: 600; margin-right: 4px;">
+                <span v-for="p in item.placements" :key="p.id" class="rm-chip">
                     {{ p.placement }}
                 </span>
             </span>
             <span v-else>-</span>
         </template>
         <template #item-viewer_type="item">
-            <span class="badge" style="background: rgba(0, 137, 123, 0.1); color: #00897B; border-radius: 6px; font-size: 12px; font-weight: 600;">
+            <span class="rm-chip">
                 {{ viewerTypeLabels[item.viewer_type || 'customer'] || item.viewer_type }}
             </span>
         </template>
@@ -135,22 +138,22 @@ const headers = computed(() => {
             <span>{{ item.impression_count || 0 }} / {{ item.impression_limit || '-' }}</span>
         </template>
         <template #item-is_active="item">
-            <span :class="item.is_active == 1 ? 'text-success' : 'text-danger'">
+            <span class="rm-pill" :class="item.is_active == 1 ? 'is-success' : 'is-danger'">
                 {{ item.is_active == 1 ? t('active') : t('inactive') }}
             </span>
         </template>
         <template #item-type="item">
-            <span class="badge" style="background: rgba(154, 119, 188, 0.1); color: #9A77BC; border-radius: 6px; font-size: 12px; font-weight: 600;">
+            <span class="rm-chip">
                 {{ item.type }}
             </span>
         </template>
         <template #item-priority="item">
-            <span class="badge" style="background: rgba(0, 180, 216, 0.1); color: #00B4D8; border-radius: 6px; font-size: 12px; font-weight: 600;">
+            <span class="rm-chip">
                 {{ item.priority }}
             </span>
         </template>
         <template #item-action="item">
-            <div>
+            <div class="rm-actions">
                 <svg v-if="hasPermission('can_edit_advertisement')"
                     xmlns="http://www.w3.org/2000/svg" width="18" style="color:green;cursor: pointer;"
                     @click="selectAdvertisement(item)" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"
@@ -166,7 +169,7 @@ const headers = computed(() => {
                         d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
                 </svg>
                 <svg v-if="hasPermission('can_edit_advertisement')"
-                    xmlns="http://www.w3.org/2000/svg" width="18" :style="{ color: item.is_active == 1 ? 'orange' : 'blue', cursor: 'pointer' }"
+                    xmlns="http://www.w3.org/2000/svg" width="18" :style="{ color: item.is_active == 1 ? '#b8860b' : '#007bff', cursor: 'pointer' }"
                     @click="toggleStatus(item)" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"
                     class="size-6 ml-2" v-tooltip="{ text: item.is_active == 1 ? t('deactivate') : t('activate'), placement: 'top' }">
                     <path stroke-linecap="round" stroke-linejoin="round"

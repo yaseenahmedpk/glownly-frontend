@@ -40,7 +40,7 @@ const headers = computed(() => [
     <Vue3EasyDataTable v-model:server-options="serverOptions" :server-items-length="total" :headers="headers"
         :items="logs" :loading="loading" :rows-items="[10, 25, 50, 100]" must-sort buttons-pagination
         :rows-per-page-message="$t('activity_rows_per_page')" :rows-of-page-separator-message="$t('activity_of')"
-        :empty-message="$t('no_data_found')" theme-color="#4f46e5" table-class-name="activity-table"
+        :empty-message="$t('no_data_found')" theme-color="#9A77BC" table-class-name="activity-table"
         @click-row="emit('view', $event)">
         <template #item-created_at="item">
             <div class="cell">
@@ -99,32 +99,6 @@ const headers = computed(() => [
 </template>
 
 <style scoped>
-.vue3-easy-data-table {
-    --easy-table-border: 0;
-    --easy-table-row-border: 1px solid #eaecf0;
-    --easy-table-header-font-size: 12px;
-    --easy-table-header-height: 42px;
-    --easy-table-header-font-color: #667085;
-    --easy-table-header-background-color: #f9fafb;
-    --easy-table-header-item-padding: 10px 14px;
-    --easy-table-body-row-font-size: 13px;
-    --easy-table-body-row-height: 60px;
-    --easy-table-body-row-font-color: #1d2939;
-    --easy-table-body-row-hover-background-color: #f9fafb;
-    --easy-table-body-item-padding: 10px 14px;
-    --easy-table-footer-font-size: 13px;
-    --easy-table-footer-font-color: #667085;
-    --easy-table-footer-padding: 0 14px;
-    --easy-table-footer-height: 56px;
-}
-
-:deep(.activity-table th) {
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    white-space: nowrap;
-}
-
 :deep(.activity-table tbody tr) {
     cursor: pointer;
 }
@@ -167,8 +141,8 @@ const headers = computed(() => [
     justify-content: center;
     height: 32px;
     border-radius: 50%;
-    background: #eef2ff;
-    color: #4338ca;
+    background: #ece5f5;
+    color: #5d3f7d;
     font-size: 12px;
     font-weight: 700;
 }
@@ -185,7 +159,7 @@ const headers = computed(() => [
 
 .open-button:hover,
 .open-button:focus-visible {
-    background: #eef2ff;
-    color: #4338ca;
+    background: #ece5f5;
+    color: #5d3f7d;
 }
 </style>

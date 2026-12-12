@@ -1,121 +1,109 @@
 <script setup>
-import { reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import IntlTelInput from "intl-tel-input/vue";
-import "intl-tel-input/styles";
+import { useI18n } from 'vue-i18n'
+import IntlTelInput from 'intl-tel-input/vue'
+import 'intl-tel-input/styles'
 
-const form = reactive({
-    mobileNumber: '',
-    password: ''
-})
-const mobileNumberRef = ref(null)
-const phoneError = ref('')
-const errorCode = ref(null)
+const { t } = useI18n()
 
 defineProps({
-    loading: Boolean
+    loading: Boolean,
+    serverError: { type: String, default: '' },
 })
-const emit = defineEmits(['login'])
+const emit = defineEmits(['login', 'change'])
 
-const geoIpLookup = (success, failure) => {
-    fetch("https://ipapi.co/json")
-        .then(res => res.json())
-        .then(data => success(data.country_code))
-        .catch(() => failure())
+const form = reactive({ mobileNumber: '', password: '' })
+const phoneRef = ref(null)
+const passwordRef = ref(null)
+const showPassword = ref(false)
+const errors = reactive({ phone: '', password: '' })
+
+const phoneInputProps = computed(() => ({
+    id: 'login-phone',
+    class: 'su-input',
+    autocomplete: 'username',
+    'aria-invalid': Boolean(errors.phone),
+    'aria-describedby': 'login-phone-error',
+}))
+
+// Most shops are in Malaysia, so that is the fallback when the lookup is
+// blocked or slow.
+const geoIpLookup = (success) => {
+    fetch('https://ipapi.co/json', { signal: AbortSignal.timeout(3000) })
+        .then((res) => res.json())
+        .then((data) => success(data.country_code || 'my'))
+        .catch(() => success('my'))
 }
 
-const changeErrorCode = (code) => {
-    errorCode.value = code
+const toE164 = () => {
+    const raw = phoneRef.value?.input?.value || ''
+    const digits = raw.replace(/\D/g, '')
+    if (!digits) return ''
+    if (raw.trim().startsWith('+')) return `+${digits}`
+
+    const dialCode = phoneRef.value?.instance?.getSelectedCountryData()?.dialCode
+    const national = digits.replace(/^0/, '')
+    return dialCode && national ? `+${dialCode}${national}` : ''
 }
 
-const normalizeToE164 = () => {
-    const refValue = mobileNumberRef.value
-    const instance = refValue?.instance
-    if (!instance) return ''
-
-    const countryData = instance.getSelectedCountryData()
-    const countryCode = countryData?.dialCode || ''
-    if (!countryCode) return ''
-
-    const inputEl = refValue?.input || instance?.telInputEl
-    if (!inputEl) return ''
-
-    let raw = inputEl.value || ''
-    if (raw.startsWith('+')) return raw
-
-    raw = raw.replace(/[^0-9]/g, '')
-    if (!raw) return ''
-
-    let national = raw
-    if (national.startsWith('0')) {
-        national = national.slice(1)
-    }
-    if (!national) return ''
-
-    return `+${countryCode}${national}`
+const onChange = (field) => {
+    errors[field] = ''
+    emit('change')
 }
 
-const handleLogin = () => {
-    const e164Number = normalizeToE164()
+const submit = () => {
+    const mobileNumber = toE164()
+    errors.phone = mobileNumber ? '' : t('login_phone_invalid')
+    errors.password = form.password ? '' : t('login_password_required')
 
-    if (!e164Number) {
-        phoneError.value = 'Please enter a valid mobile number'
+    if (errors.phone) {
+        phoneRef.value?.input?.focus()
         return
     }
-
-    phoneError.value = ''
-    const payload = { ...form, mobileNumber: e164Number }
-    emit('login', payload)
+    if (errors.password) {
+        passwordRef.value?.focus()
+        return
+    }
+    emit('login', { ...form, mobileNumber })
 }
 </script>
+
 <template>
-    <form @submit.prevent="handleLogin">
-        <div class="row">
-                <div class="col-lg-12">
-                    <div class="form-group">
-                        <label class="text-secondary">{{ $t('mobile_number') }} <small class="text-muted">({{ $t('mobile_number_example') }})</small></label>
-                        <IntlTelInput
-                            v-model="form.mobileNumber"
-                            ref="mobileNumberRef"
-                            :inputProps="{
-                                class: 'form-control',
-                                placeholder: $t('enter_mobile_number')
-                            }"
-                            initial-country="auto"
-                            :geo-ip-lookup="geoIpLookup"
-                            :load-utils="() => import('intl-tel-input/utils')"
-                            @changeErrorCode="changeErrorCode"
-                        />
-                        <div v-if="phoneError" class="text-danger mt-1">
-                            {{ phoneError }}
-                        </div>
-                    </div>
-                </div>
-                <div class="col-lg-12 mt-2">
-                    <div class="form-group">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <label class="text-secondary">{{ $t('password') }}</label>
-                            <RouterLink :to="`/forget-password`">{{ $t('forgot_password') }}</RouterLink>
-                        </div>
-                        <input class="form-control" type="password" id="password" v-model="form.password"
-                            :placeholder="$t('enter_password')">
-                    </div>
-                </div>
+    <form novalidate @submit.prevent="submit">
+        <p v-if="serverError" class="su-alert" role="alert">{{ serverError }}</p>
+
+        <div class="su-field">
+            <label class="su-label" for="login-phone">{{ $t('mobile_number') }}</label>
+            <IntlTelInput ref="phoneRef" v-model="form.mobileNumber" :input-props="phoneInputProps"
+                initial-country="auto" :geo-ip-lookup="geoIpLookup"
+                :country-order="['my', 'sg', 'id', 'bn']" :separate-dial-code="true"
+                :load-utils="() => import('intl-tel-input/utils')" @input="onChange('phone')" />
+            <p v-if="errors.phone" id="login-phone-error" class="su-help is-error">{{ errors.phone }}</p>
+        </div>
+
+        <div class="su-field">
+            <div class="su-label-row">
+                <label class="su-label" for="login-password">{{ $t('password') }}</label>
+                <RouterLink to="/forget-password" class="su-link">{{ $t('forgot_password') }}</RouterLink>
             </div>
-
-            <button type="submit" class="btn btn-primary w-100 d-flex justify-content-center align-items-center"
-                :disabled="loading">
-                <span v-if="loading" class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-
-                <span>
-                    {{ loading ? $t('processing') : $t('sign_in') }}
-                </span>
-            </button>
-
-            <div class="col-lg-12 mt-3">
-                <p class="mb-0 text-center"> {{ $t('dont_have_an_account') }} <RouterLink :to="`/signup`">{{ $t('sign_up')
-                        }}</RouterLink>
-                </p>
+            <div class="su-password">
+                <input id="login-password" ref="passwordRef" v-model="form.password" class="su-input"
+                    :type="showPassword ? 'text' : 'password'" autocomplete="current-password"
+                    :placeholder="$t('enter_password')" :aria-invalid="Boolean(errors.password)"
+                    aria-describedby="login-password-error" @input="onChange('password')" />
+                <button type="button" class="su-password-toggle" :aria-pressed="showPassword"
+                    :aria-label="`${showPassword ? $t('signup_hide') : $t('signup_show')} ${$t('password')}`"
+                    @click="showPassword = !showPassword">
+                    {{ showPassword ? $t('signup_hide') : $t('signup_show') }}
+                </button>
             </div>
-        </form>
-    </template>
+            <p v-if="errors.password" id="login-password-error" class="su-help is-error">{{ errors.password }}</p>
+        </div>
+
+        <button type="submit" class="su-button" :disabled="loading">
+            <span v-if="loading" class="su-spinner" aria-hidden="true"></span>
+            {{ loading ? $t('login_signing_in') : $t('sign_in') }}
+        </button>
+    </form>
+</template>

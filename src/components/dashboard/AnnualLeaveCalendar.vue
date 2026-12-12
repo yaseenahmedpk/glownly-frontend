@@ -262,6 +262,10 @@ onMounted(() => {
   border-bottom: 1px solid #e5e7eb;
 }
 
+.calendar-header .btn {
+  white-space: nowrap;
+}
+
 .calendar-month-label {
   font-weight: 700;
   color: #1a1a2e;
@@ -291,8 +295,8 @@ onMounted(() => {
 }
 
 .legend-today {
-  background: #007bff;
-  border: 2px solid #007bff;
+  background: #74509a;
+  border: 2px solid #74509a;
 }
 
 .legend-label {
@@ -303,7 +307,7 @@ onMounted(() => {
 
 .calendar-grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   grid-template-rows: auto repeat(6, 1fr);
   border: 1px solid #e5e7eb;
   border-radius: 8px;
@@ -349,11 +353,11 @@ onMounted(() => {
 }
 
 .calendar-cell.is-today {
-  background: #eff6ff;
+  background: #f5f0fa;
 }
 
 .calendar-cell.is-today .calendar-day-number {
-  background: #007bff;
+  background: #74509a;
   color: #fff;
   width: 26px;
   height: 26px;
@@ -417,7 +421,7 @@ onMounted(() => {
 }
 
 .calendar-event-chip:focus {
-  outline: 2px solid #007bff;
+  outline: 2px solid #74509a;
   outline-offset: 1px;
 }
 
@@ -443,6 +447,15 @@ onMounted(() => {
     padding: 12px;
   }
 
+  .calendar-header .btn {
+    padding: 6px 12px;
+  }
+
+  .calendar-header {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
   .calendar-grid {
     min-height: 400px;
   }
@@ -454,7 +467,9 @@ onMounted(() => {
 
   .calendar-weekday-header {
     padding: 8px 2px;
-    font-size: 11px;
+    overflow: hidden;
+    font-size: 10px;
+    letter-spacing: 0;
   }
 
   .calendar-event-chip {
@@ -470,7 +485,8 @@ onMounted(() => {
 
   .calendar-month-label {
     font-size: 13px;
-    min-width: 120px;
+    min-width: 0;
+    margin-left: 10px;
   }
 }
 </style>

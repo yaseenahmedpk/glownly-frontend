@@ -32,9 +32,9 @@ const getDisplayStatus = (blog) => {
 };
 
 const statusClasses = {
-    draft: 'badge-secondary',
-    scheduled: 'badge-warning',
-    published: 'badge-success',
+    draft: '',
+    scheduled: 'is-warning',
+    published: 'is-success',
 };
 
 const rows = computed(() =>
@@ -62,9 +62,12 @@ const headers = computed(() => [
         :aria-label="$t('search')" />
     <Vue3EasyDataTable :headers="headers" :items="rows" :loading="loading" :search-field="['title', 'slug', 'category']"
         :search-value="search" sort-by="id" sort-type="desc" :rows-per-page="10"
-        rows-per-page-message="Rows per page:" rows-of-page-separator-message="of"
-        :empty-message="$t('no_data_found')" buttons-pagination theme-color="#007bff"
-        table-class-name="customize-vue-table table table-bordered">
+        :rows-per-page-message="$t('activity_rows_per_page')" :rows-of-page-separator-message="$t('activity_of')"
+        :empty-message="$t('no_data_found')" buttons-pagination theme-color="#9A77BC"
+        table-class-name="rm-table" :hide-footer="rows.length <= 10">
+        <template #item-title="item">
+            <span class="rm-cell-main">{{ item.title }}</span>
+        </template>
         <template #item-category="item">
             <span>{{ item.category || '-' }}</span>
         </template>
@@ -72,10 +75,10 @@ const headers = computed(() => [
             <span>{{ formatDate(item.published_at) }}</span>
         </template>
         <template #item-display_status="item">
-            <span class="badge" :class="statusClasses[item.display_status]">{{ $t(item.display_status) }}</span>
+            <span class="rm-pill" :class="statusClasses[item.display_status]">{{ $t(item.display_status) }}</span>
         </template>
         <template #item-action="item">
-            <div class="d-flex align-items-center">
+            <div class="rm-actions">
                 <button v-if="hasPermission('can_edit_blog')" type="button" class="blog-action text-success"
                     :aria-label="$t('edit')" v-tooltip="{ text: $t('edit'), placement: 'left' }"
                     @click="emit('edit', item)">
