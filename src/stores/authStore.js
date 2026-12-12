@@ -39,6 +39,17 @@ export const useAuthStore = defineStore("auth", {
       localStorage.setItem("businesses", JSON.stringify(businesses));
     },
 
+    /** Signs in with the LoginResource payload returned by the signup. */
+    startSession(payload) {
+      const businesses = payload.businesses || [];
+      this.setToken(payload.token);
+      this.setUser(payload.user);
+      this.setIsSuperAdmin(payload.is_super_admin === true);
+      this.setPermissions(payload.allPermissions || []);
+      this.setBusinesses(businesses);
+      this.setCompany(businesses[0] || null);
+    },
+
     async logout() {
       try {
         await logoutApi();

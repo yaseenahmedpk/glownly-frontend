@@ -1,0 +1,566 @@
+/* Business signup. Every class is prefixed with su-, so no other screen is
+   affected. The .su-page prefix outranks the global theme's element styles. */
+.su-page {
+  --su-brand: #74509a;
+  --su-brand-dark: #5d3f7d;
+  --su-tint: #f5f0fa;
+  --su-ink: #221b2b;
+  --su-muted: #665e70;
+  --su-line: #d6d0dd;
+  --su-error: #b3261e;
+  --su-ok: #1b7a45;
+
+  display: flex;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: #fff;
+  color: var(--su-ink);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.su-page h1,
+.su-page h2,
+.su-page p,
+.su-page ul {
+  margin: 0;
+  color: inherit;
+}
+
+/* Layout */
+.su-main {
+  flex: 1 1 56%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 24px 40px;
+}
+
+.su-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+}
+
+.su-logo {
+  width: auto;
+  height: 40px;
+}
+
+.su-content {
+  width: 100%;
+  max-width: 440px;
+  margin: auto;
+  padding: 32px 0;
+}
+
+.su-footer {
+  color: var(--su-muted);
+  text-align: center;
+}
+
+.su-aside {
+  position: sticky;
+  top: 0;
+  flex: 0 1 44%;
+  display: flex;
+  align-items: flex-end;
+  height: 100vh;
+  background-color: var(--su-brand-dark);
+  background-position: center 30%;
+  background-size: cover;
+}
+
+.su-aside-text {
+  width: 100%;
+  padding: 140px 48px 48px;
+  background: linear-gradient(to top, rgba(40, 24, 58, 0.95) 35%, rgba(40, 24, 58, 0));
+  color: #fff;
+}
+
+.su-aside-text p {
+  max-width: 420px;
+}
+
+.su-page .su-aside-title {
+  margin-bottom: 8px;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+/* Language switch */
+.su-switch {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: #f1eef4;
+}
+
+.su-switch button {
+  min-width: 44px;
+  height: 38px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--su-muted);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.su-switch button[aria-pressed="true"] {
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(34, 27, 43, 0.18);
+  color: var(--su-brand-dark);
+}
+
+/* Progress */
+.su-progress {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 32px;
+}
+
+.su-progress span {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: #e8e3ed;
+  transition: background-color 0.25s;
+}
+
+.su-progress .is-done {
+  background: var(--su-brand);
+}
+
+/* Text */
+.su-page .su-title {
+  margin-bottom: 6px;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.su-page .su-subtitle {
+  margin-bottom: 28px;
+  color: var(--su-muted);
+}
+
+.su-nowrap {
+  color: var(--su-ink);
+  white-space: nowrap;
+}
+
+.su-muted {
+  color: var(--su-muted);
+}
+
+.su-page .su-center {
+  margin-top: 20px;
+  text-align: center;
+}
+
+.su-page .su-fineprint {
+  margin-top: 16px;
+  color: var(--su-muted);
+  font-size: 14px;
+}
+
+.su-page .su-note {
+  margin-bottom: 20px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--su-tint);
+}
+
+.su-link {
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  color: var(--su-brand);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.su-link:hover {
+  color: var(--su-brand-dark);
+}
+
+/* Language cards */
+.su-languages {
+  display: grid;
+  gap: 12px;
+}
+
+.su-language {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 16px;
+  border: 1.5px solid var(--su-line);
+  border-radius: 14px;
+  background: #fff;
+  color: inherit;
+  text-align: left;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.su-language:hover,
+.su-language.is-current {
+  border-color: var(--su-brand);
+  background: var(--su-tint);
+}
+
+.su-language-badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--su-brand);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.su-language-text {
+  flex: 1;
+}
+
+.su-language-text strong,
+.su-language-text small {
+  display: block;
+}
+
+.su-language-text strong {
+  font-size: 18px;
+}
+
+.su-language-text small {
+  color: var(--su-muted);
+  font-size: 14px;
+}
+
+.su-chevron {
+  width: 20px;
+  height: 20px;
+  color: var(--su-brand);
+}
+
+/* Fields */
+.su-field {
+  margin-bottom: 18px;
+}
+
+.su-label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--su-ink);
+  font-weight: 700;
+}
+
+/* 16px text keeps iOS from zooming into the field. Left padding is not set
+   with !important because intl-tel-input adjusts it for the dial code. */
+.su-page .su-input {
+  width: 100%;
+  height: 52px;
+  padding-right: 14px;
+  padding-left: 14px;
+  border: 1.5px solid var(--su-line);
+  border-radius: 12px;
+  outline: none;
+  background: #fff;
+  color: var(--su-ink);
+  font-size: 16px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.su-page .su-input::placeholder {
+  color: #79717f;
+}
+
+.su-page .su-input:focus {
+  border-color: var(--su-brand);
+  box-shadow: 0 0 0 3px rgba(116, 80, 154, 0.2);
+}
+
+.su-page .su-input[aria-invalid="true"] {
+  border-color: var(--su-error);
+}
+
+.su-page .su-help {
+  margin-top: 6px;
+  color: var(--su-muted);
+  font-size: 14px;
+}
+
+.su-page .su-help.is-error {
+  color: var(--su-error);
+  font-weight: 500;
+}
+
+.su-password {
+  position: relative;
+}
+
+.su-page .su-password .su-input {
+  padding-right: 96px;
+}
+
+.su-password-toggle {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--su-brand);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.su-page .su-rules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 8px;
+  padding: 0;
+  color: var(--su-muted);
+  font-size: 14px;
+  list-style: none;
+}
+
+.su-rules li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.su-rules svg {
+  width: 16px;
+  height: 16px;
+}
+
+.su-rules .is-ok {
+  color: var(--su-ok);
+}
+
+.su-rules .is-error {
+  color: var(--su-error);
+}
+
+/* Code */
+.su-code {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.su-code-input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  opacity: 0;
+  font-size: 16px;
+  cursor: text;
+}
+
+.su-code-box {
+  display: grid;
+  place-items: center;
+  height: 60px;
+  border: 1.5px solid var(--su-line);
+  border-radius: 12px;
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.su-code-box.is-filled {
+  border-color: var(--su-brand);
+}
+
+.su-code.is-error .su-code-box {
+  border-color: var(--su-error);
+}
+
+.su-code .su-code-box.is-active {
+  border-color: var(--su-brand);
+  box-shadow: 0 0 0 3px rgba(116, 80, 154, 0.2);
+}
+
+.su-code.is-busy .su-code-box {
+  background: #f6f4f8;
+}
+
+/* Buttons */
+.su-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  margin-top: 22px;
+  padding: 12px 18px;
+  border: 1.5px solid var(--su-brand);
+  border-radius: 12px;
+  background: var(--su-brand);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
+  transition: background-color 0.15s;
+}
+
+.su-button:hover:not(:disabled) {
+  background: var(--su-brand-dark);
+  color: #fff;
+  text-decoration: none;
+}
+
+.su-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.su-button.is-secondary {
+  background: #fff;
+  color: var(--su-brand);
+}
+
+.su-button.is-secondary:hover:not(:disabled) {
+  background: var(--su-tint);
+  color: var(--su-brand-dark);
+}
+
+.su-button + .su-button {
+  margin-top: 12px;
+}
+
+.su-page button:focus-visible,
+.su-page a:focus-visible {
+  outline: 3px solid rgba(116, 80, 154, 0.55);
+  outline-offset: 2px;
+}
+
+.su-spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: su-spin 0.7s linear infinite;
+}
+
+@keyframes su-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Confirmation popup */
+.su-dialog {
+  width: calc(100% - 32px);
+  max-width: 400px;
+  margin: auto;
+  padding: 28px 24px 24px;
+  border: 0;
+  border-radius: 18px;
+  box-shadow: 0 20px 60px rgba(34, 27, 43, 0.3);
+  color: var(--su-ink);
+  text-align: center;
+}
+
+.su-dialog::backdrop {
+  background: rgba(34, 27, 43, 0.55);
+}
+
+.su-page .su-dialog h2 {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.su-page .su-dialog-number {
+  margin: 14px 0;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--su-tint);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.su-dialog-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.su-dialog-actions .su-button,
+.su-dialog-actions .su-button + .su-button {
+  flex: 1;
+  margin-top: 0;
+}
+
+/* Small screens */
+@media (max-width: 991px) {
+  .su-aside {
+    display: none;
+  }
+}
+
+@media (max-width: 575px) {
+  .su-main {
+    padding: 16px 20px 24px;
+  }
+
+  .su-logo {
+    height: 34px;
+  }
+
+  /* Start at the top so the keyboard does not push the form around. */
+  .su-content {
+    margin: 0 auto auto;
+    padding: 24px 0;
+  }
+
+  .su-progress {
+    margin-bottom: 24px;
+  }
+
+  .su-page .su-title {
+    font-size: 24px;
+  }
+
+  .su-page .su-subtitle {
+    margin-bottom: 22px;
+  }
+
+  .su-code {
+    gap: 6px;
+  }
+
+  .su-code-box {
+    height: 54px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .su-page * {
+    transition: none !important;
+  }
+
+  .su-spinner {
+    animation-duration: 2s;
+  }
+}

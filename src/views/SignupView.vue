@@ -1,113 +1,252 @@
 <script setup>
-import { ref, onMounted } from 'vue'
-import SignupForm from '../components/auth/SignupForm.vue'
-import LanguageChanger from '../components/LanguageChanger.vue'
-import { signup, getRegistrationMetaData } from '../services/authService'
-import { useAuthStore } from '../stores/authStore'
-import loginbg from '../assets/images/login-bg.png'
-import { handleApiError } from "../helpers/handleApiError";
-import { showErrorAlert } from "../helpers/swal";
-import { useRouter } from 'vue-router'
-import { initEcho } from '../services/echo';
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import LanguageStep from '../components/signup/LanguageStep.vue'
+import PhoneStep from '../components/signup/PhoneStep.vue'
+import CodeStep from '../components/signup/CodeStep.vue'
+import BusinessStep from '../components/signup/BusinessStep.vue'
+import BlockedNotice from '../components/signup/BlockedNotice.vue'
+import '../components/signup/signup.css'
+import { sendSignupOtp, verifySignupOtp, completeSignup } from '../services/businessSignupService'
+import { handleApiError } from '../helpers/handleApiError'
+import { useAuthStore } from '../stores/authStore'
+import { useLanguageStore } from '../stores/languageStore'
+import logo from '../assets/images/remaken_logo.png'
+import shopImage from '../assets/images/login-bg.png'
 
-const { t } = useI18n();
-const authStore = useAuthStore()
-const registrationMetaData = ref(null)
+const STEPS = ['language', 'phone', 'code', 'business']
+const STORAGE_KEY = 'businessSignup'
+
+const { t } = useI18n()
+const route = useRoute()
 const router = useRouter()
-const loading = ref(true)
-onMounted(async () => {
-  try {
-    const registrationMetaResponse = await getRegistrationMetaData()
-    registrationMetaData.value = registrationMetaResponse.data
-  } catch (error) {
-    throw handleApiError(error, t)
-  } finally {
-    loading.value = false
-  }
+const authStore = useAuthStore()
+const languageStore = useLanguageStore()
+
+/**
+ * Kept for this tab only: phones often reload the page when the owner comes
+ * back from WhatsApp with the code. Names and passwords are never stored.
+ */
+const emptyProgress = () => ({
+    mobileNumber: '',
+    displayNumber: '',
+    countryIso2: '',
+    resendAt: 0,
+    token: '',
+    tokenExpiresAt: 0,
+    account: '',
+})
+const readProgress = () => {
+    try {
+        return { ...emptyProgress(), ...JSON.parse(sessionStorage.getItem(STORAGE_KEY) || '{}') }
+    } catch {
+        return emptyProgress()
+    }
+}
+const progress = reactive(readProgress())
+// Sync, so the last change is saved even when the page is left right after it.
+watch(progress, (value) => sessionStorage.setItem(STORAGE_KEY, JSON.stringify(value)), { flush: 'sync' })
+
+const loading = ref(false)
+const resending = ref(false)
+const error = ref('')
+const blocked = ref('')
+const canSignIn = ref(false)
+
+const hasToken = () => Boolean(progress.token) && progress.tokenExpiresAt > Date.now()
+
+// The step lives in the URL, so the phone's back button moves one screen back
+// instead of leaving the signup.
+const step = computed(() => {
+    const wanted = route.query.step
+    if (wanted === 'business') return hasToken() ? 'business' : 'phone'
+    if (wanted === 'code') return progress.mobileNumber ? 'code' : 'phone'
+    return wanted === 'phone' ? 'phone' : 'language'
+})
+const stepNumber = computed(() => STEPS.indexOf(step.value) + 1)
+
+const go = (name, replace = false) =>
+    router[replace ? 'replace' : 'push']({ path: '/signup', query: { step: name } })
+
+const clearMessages = () => {
+    error.value = ''
+    blocked.value = ''
+    canSignIn.value = false
+}
+watch(step, clearMessages)
+
+onMounted(() => {
+    // Returning to /signup after the number was verified: continue there.
+    if (!route.query.step && hasToken()) go('business', true)
 })
 
-const handleSignup = async (form) => {
-  try {
-    loading.value = true
-    const data = await signup(form)
-    authStore.setToken(data.token)
-    authStore.setUser(data.user)
-    initEcho(data.token)
-    router.push('/company-details')
+// Highlight the browser's language until the visitor has chosen one.
+const suggestedLanguage = computed(() => {
+    if (localStorage.getItem('lang')) return languageStore.locale
+    return navigator.language?.toLowerCase().startsWith('ms') ? 'ms' : languageStore.locale
+})
 
-  } catch (error) {
-    console.error('Signup failed:', error)
-    const messages = handleApiError(error, t)
+const selectLanguage = (code) => {
+    languageStore.setLanguage(code)
+    go('phone')
+}
 
-    if (messages?.length) {
-      showErrorAlert(messages)
+const readError = (err) => {
+    // Laravel's own throttle answers in English, without a translation key.
+    if (err.response?.status === 429 && err.response.data?.message === 'Too Many Attempts.') {
+        return t('too_many_otp_requests')
     }
-  } finally {
-    loading.value = false
-  }
+    return handleApiError(err, t)[0]
+}
+
+/** 409: this number cannot open a new shop, so the screen says why. */
+const showError = (err) => {
+    if (err.response?.status === 409) {
+        blocked.value = readError(err)
+        canSignIn.value = err.response.data?.message === 'business_signup_already_registered'
+    } else {
+        error.value = readError(err)
+    }
+}
+
+const requestCode = async () => {
+    const { data } = await sendSignupOtp(progress.mobileNumber)
+    progress.resendAt = Date.now() + data.resend_in * 1000
+}
+
+const submitPhone = async ({ mobileNumber, displayNumber, countryIso2 }) => {
+    clearMessages()
+    const sameNumber = mobileNumber === progress.mobileNumber
+
+    if (sameNumber && hasToken()) return go('business')
+    // The code just sent to this number still works: do not send another.
+    if (sameNumber && progress.resendAt > Date.now()) return go('code')
+
+    Object.assign(progress, emptyProgress(), { mobileNumber, displayNumber, countryIso2 })
+    loading.value = true
+    try {
+        await requestCode()
+        go('code')
+    } catch (err) {
+        showError(err)
+    } finally {
+        loading.value = false
+    }
+}
+
+const resendCode = async () => {
+    clearMessages()
+    resending.value = true
+    try {
+        await requestCode()
+    } catch (err) {
+        showError(err)
+    } finally {
+        resending.value = false
+    }
+}
+
+const verifyCode = async (code) => {
+    clearMessages()
+    loading.value = true
+    try {
+        const { data } = await verifySignupOtp(progress.mobileNumber, code)
+        progress.token = data.signup_token
+        progress.tokenExpiresAt = Date.now() + data.expires_in * 1000
+        progress.account = data.account
+        go('business', true)
+    } catch (err) {
+        showError(err)
+    } finally {
+        loading.value = false
+    }
+}
+
+const changeNumber = () => {
+    clearMessages()
+    go('phone', true)
+}
+
+const useAnotherNumber = () => {
+    Object.assign(progress, emptyProgress())
+    changeNumber()
+}
+
+const submitBusiness = async (form) => {
+    clearMessages()
+    loading.value = true
+    try {
+        const { data } = await completeSignup({
+            ...form,
+            signup_token: progress.token,
+            language_code: languageStore.locale,
+            timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+            country_iso2: progress.countryIso2 || null,
+        })
+        authStore.startSession(data.data)
+        await router.replace('/dashboard')
+        sessionStorage.removeItem(STORAGE_KEY)
+    } catch (err) {
+        // The proof of the number ran out: it has to be verified again.
+        if (err.response?.status === 410) {
+            progress.token = ''
+            await go('phone', true)
+        }
+        showError(err)
+    } finally {
+        loading.value = false
+    }
 }
 </script>
+
 <template>
+    <div class="su-page">
+        <main class="su-main">
+            <header class="su-header">
+                <img :src="logo" alt="Remaken" class="su-logo" />
+                <div v-if="step !== 'language'" class="su-switch" role="group" :aria-label="$t('language')">
+                    <button v-for="code in ['ms', 'en']" :key="code" type="button"
+                        :aria-pressed="languageStore.locale === code" @click="languageStore.setLanguage(code)">
+                        {{ code === 'ms' ? 'BM' : 'EN' }}
+                    </button>
+                </div>
+            </header>
 
-  <div class="login-wrapper">
+            <div class="su-content">
+                <div class="su-progress" role="progressbar" aria-valuemin="1" :aria-valuemax="STEPS.length"
+                    :aria-valuenow="stepNumber"
+                    :aria-valuetext="$t('signup_step', { current: stepNumber, total: STEPS.length })">
+                    <span v-for="n in STEPS.length" :key="n" :class="{ 'is-done': n <= stepNumber }"></span>
+                </div>
 
-    <div class="row g-0 min-vh-100">
-      <div class="col-md-6 d-flex align-items-center justify-content-center bg-white left-scroll">
-        <div class="lang-switcher">
-          <LanguageChanger />
-        </div>
-        <div class="login-box">
+                <BlockedNotice v-if="blocked" :message="blocked" :can-sign-in="canSignIn"
+                    @change-number="useAnotherNumber" />
 
-          <div class="text-center mb-4">
-            <h3 class="mt-3">{{ $t('create_your_account') }}</h3>
-            <p class="text-muted">{{ $t('create_your_account_to_manage_your_business') }}</p>
-          </div>
-          <div class="social-btn d-flex justify-content-around align-items-center mb-4">
-            <button class="btn btn-outline-light">
-              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="88.428 12.828 107.543 207.085">
-                <path
-                  d="M158.232 219.912v-94.461h31.707l4.747-36.813h-36.454V65.134c0-10.658 2.96-17.922 18.245-17.922l19.494-.009V14.278c-3.373-.447-14.944-1.449-28.406-1.449-28.106 0-47.348 17.155-47.348 48.661v27.149H88.428v36.813h31.788v94.461l38.016-.001z"
-                  fill="#3c5a9a" />
-              </svg>
-            </button>
-            <button class="btn btn-outline-light">
-              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 256 262"
-                preserveAspectRatio="xMidYMid">
-                <path
-                  d="M255.878 133.451c0-10.734-.871-18.567-2.756-26.69H130.55v48.448h71.947c-1.45 12.04-9.283 30.172-26.69 42.356l-.244 1.622 38.755 30.023 2.685.268c24.659-22.774 38.875-56.282 38.875-96.027"
-                  fill="#4285F4" />
-                <path
-                  d="M130.55 261.1c35.248 0 64.839-11.605 86.453-31.622l-41.196-31.913c-11.024 7.688-25.82 13.055-45.257 13.055-34.523 0-63.824-22.773-74.269-54.25l-1.531.13-40.298 31.187-.527 1.465C35.393 231.798 79.49 261.1 130.55 261.1"
-                  fill="#34A853" />
-                <path
-                  d="M56.281 156.37c-2.756-8.123-4.351-16.827-4.351-25.82 0-8.994 1.595-17.697 4.206-25.82l-.073-1.73L15.26 71.312l-1.335.635C5.077 89.644 0 109.517 0 130.55s5.077 40.905 13.925 58.602l42.356-32.782"
-                  fill="#FBBC05" />
-                <path
-                  d="M130.55 50.479c24.514 0 41.05 10.589 50.479 19.438l36.844-35.974C195.245 12.91 165.798 0 130.55 0 79.49 0 35.393 29.301 13.925 71.947l42.211 32.783c10.59-31.477 39.891-54.251 74.414-54.251"
-                  fill="#EB4335" />
-              </svg>
-            </button>
-            <button class="btn btn-outline-light">
-              <svg xmlns="http://www.w3.org/2000/svg" width="25" height="25" fill="black" class="bi bi-apple"
-                viewBox="0 0 16 16">
-                <path
-                  d="M11.182.008C11.148-.03 9.923.023 8.857 1.18c-1.066 1.156-.902 2.482-.878 2.516s1.52.087 2.475-1.258.762-2.391.728-2.43m3.314 11.733c-.048-.096-2.325-1.234-2.113-3.422s1.675-2.789 1.698-2.854-.597-.79-1.254-1.157a3.7 3.7 0 0 0-1.563-.434c-.108-.003-.483-.095-1.254.116-.508.139-1.653.589-1.968.607-.316.018-1.256-.522-2.267-.665-.647-.125-1.333.131-1.824.328-.49.196-1.422.754-2.074 2.237-.652 1.482-.311 3.83-.067 4.56s.625 1.924 1.273 2.796c.576.984 1.34 1.667 1.659 1.899s1.219.386 1.843.067c.502-.308 1.408-.485 1.766-.472.357.013 1.061.154 1.782.539.571.197 1.111.115 1.652-.105.541-.221 1.324-1.059 2.238-2.758q.52-1.185.473-1.282" />
-                <path
-                  d="M11.182.008C11.148-.03 9.923.023 8.857 1.18c-1.066 1.156-.902 2.482-.878 2.516s1.52.087 2.475-1.258.762-2.391.728-2.43m3.314 11.733c-.048-.096-2.325-1.234-2.113-3.422s1.675-2.789 1.698-2.854-.597-.79-1.254-1.157a3.7 3.7 0 0 0-1.563-.434c-.108-.003-.483-.095-1.254.116-.508.139-1.653.589-1.968.607-.316.018-1.256-.522-2.267-.665-.647-.125-1.333.131-1.824.328-.49.196-1.422.754-2.074 2.237-.652 1.482-.311 3.83-.067 4.56s.625 1.924 1.273 2.796c.576.984 1.34 1.667 1.659 1.899s1.219.386 1.843.067c.502-.308 1.408-.485 1.766-.472.357.013 1.061.154 1.782.539.571.197 1.111.115 1.652-.105.541-.221 1.324-1.059 2.238-2.758q.52-1.185.473-1.282" />
-              </svg>
-            </button>
-          </div>
-          <div class="mb-5">
-            <p class="line-around text-secondary mb-0"><span class="line-around-1">OR</span></p>
-          </div>
+                <LanguageStep v-else-if="step === 'language'" :current="suggestedLanguage" @select="selectLanguage" />
 
-          <SignupForm @signup="handleSignup" :registrationMetaData="registrationMetaData" :loading="loading" />
-        </div>
-      </div>
-      <div class="col-md-6 login-bg right-fixed" :style="{ backgroundImage: `url(${loginbg})` }"></div>
+                <PhoneStep v-else-if="step === 'phone'" :initial-number="progress.mobileNumber" :loading="loading"
+                    :server-error="error" @submit="submitPhone" @change="clearMessages" />
 
+                <CodeStep v-else-if="step === 'code'" :display-number="progress.displayNumber"
+                    :resend-at="progress.resendAt" :loading="loading" :resending="resending" :error="error"
+                    @verify="verifyCode" @resend="resendCode" @change-number="changeNumber" @edit="clearMessages" />
+
+                <BusinessStep v-else :existing-account="progress.account === 'existing'" :loading="loading"
+                    :server-error="error" @submit="submitBusiness" />
+            </div>
+
+            <footer class="su-footer">
+                {{ $t('already_have_an_account') }}
+                <RouterLink to="/login" class="su-link">{{ $t('sign_in') }}</RouterLink>
+            </footer>
+        </main>
+
+        <aside class="su-aside" :style="{ backgroundImage: `url(${shopImage})` }">
+            <div class="su-aside-text">
+                <p class="su-aside-title">{{ $t('signup_aside_title') }}</p>
+                <p>{{ $t('signup_aside_text') }}</p>
+            </div>
+        </aside>
     </div>
-
-  </div>
 </template>
