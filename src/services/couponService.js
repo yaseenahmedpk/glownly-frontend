@@ -13,9 +13,6 @@ export const getCoupons = (filter = {}) => {
   });
 };
 
-export const getCoupon = (id) =>
-  API.get(`/v1/coupons/${id}`);
-
 export const getCouponDetails = (couponId) =>
   API.get(`/v1/coupons-details/${couponId}`);
 
@@ -28,8 +25,12 @@ export const updateCoupon = (id, data) =>
 export const deleteCoupon = (id) =>
   API.delete(`/v1/coupons/${id}`);
 
-export const updateCouponStatus = (id, status) =>
-  API.patch(`/v1/coupons/${id}/status`, { status });
+// The backend has dedicated endpoints for activate / pause; other statuses go through the update endpoint.
+export const updateCouponStatus = (id, status) => {
+  if (status === "active") return API.patch(`/v1/coupons/${id}/activate`);
+  if (status === "paused") return API.patch(`/v1/coupon-pause/${id}`);
+  return updateCoupon(id, { status });
+};
 
 export const getCouponSettings = () =>
   API.get("/v1/coupon-settings");

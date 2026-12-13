@@ -1,0 +1,279 @@
+<script setup>
+import Vue3EasyDataTable from 'vue3-easy-data-table';
+import 'vue3-easy-data-table/dist/style.css';
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { getBusinessOptions } from '../../services/branchService';
+import { handleApiError } from '../../helpers/handleApiError';
+import { showErrorAlert } from '../../helpers/swal';
+
+const props = defineProps({
+    title: { type: String, required: true },
+    subtitle: { type: String, required: true },
+    headers: { type: Array, required: true },
+    fetchRows: { type: Function, required: true },
+    searchPlaceholder: { type: String, required: true },
+    // Optional status filter: { param, label, options: [{ value, label }] }
+    statusFilter: { type: Object, default: null },
+    dateFilter: Boolean,
+});
+
+const { t, locale } = useI18n();
+
+const emptyFilters = { search: '', business_id: '', status: '', from: '', to: '' };
+
+const rows = ref([]);
+const total = ref(0);
+const loading = ref(false);
+const businesses = ref([]);
+const filters = reactive({ ...emptyFilters });
+const serverOptions = ref({ page: 1, rowsPerPage: 25 });
+
+const hasFilters = computed(() => Object.values(filters).some(Boolean));
+
+let latestRequest = 0;
+let searchTimer = null;
+
+const requestParams = () => {
+    const { status, ...rest } = filters;
+    const params = { ...rest };
+    if (props.statusFilter) params[props.statusFilter.param] = status;
+    if (filters.from || filters.to) params.timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+    return {
+        ...Object.fromEntries(Object.entries(params).filter(([, value]) => value)),
+        page: serverOptions.value.page,
+        per_page: serverOptions.value.rowsPerPage,
+    };
+};
+
+const loadRows = async () => {
+    const request = ++latestRequest;
+    loading.value = true;
+
+    try {
+        const { data } = await props.fetchRows(requestParams());
+
+        if (request === latestRequest) {
+            rows.value = data.data;
+            total.value = data.pagination.total;
+        }
+    } catch (error) {
+        if (request === latestRequest) showErrorAlert(handleApiError(error, t));
+    } finally {
+        if (request === latestRequest) loading.value = false;
+    }
+};
+
+const applyFilters = () => {
+    clearTimeout(searchTimer);
+
+    if (serverOptions.value.page === 1) {
+        loadRows();
+    } else {
+        serverOptions.value = { ...serverOptions.value, page: 1 };
+    }
+};
+
+const resetFilters = () => Object.assign(filters, emptyFilters);
+
+const loadBusinesses = async () => {
+    try {
+        const { data } = await getBusinessOptions();
+        businesses.value = data.data;
+    } catch (error) {
+        showErrorAlert(handleApiError(error, t));
+    }
+};
+
+watch(serverOptions, loadRows, { deep: true });
+
+watch(() => [filters.business_id, filters.status, filters.from, filters.to], applyFilters);
+
+watch(() => filters.search, () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(applyFilters, 400);
+});
+
+onMounted(() => {
+    loadBusinesses();
+    loadRows();
+});
+
+onBeforeUnmount(() => {
+    latestRequest++;
+    clearTimeout(searchTimer);
+});
+</script>
+
+<template>
+    <div>
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+            <div>
+                <h3 class="page-title">{{ title }}</h3>
+                <p class="page-subtitle">{{ subtitle }}</p>
+            </div>
+            <div class="d-flex align-items-center">
+                <span class="record-count mr-3">{{ $t('cr_records', { count: total.toLocaleString(locale) }) }}</span>
+                <button type="button" class="toolbar-button" :disabled="loading" @click="loadRows">
+                    {{ $t('activity_refresh') }}
+                </button>
+            </div>
+        </div>
+
+        <div class="report-card">
+            <div class="filters">
+                <div class="filter filter-search">
+                    <label for="report-search">{{ $t('search') }}</label>
+                    <input id="report-search" v-model.trim="filters.search" type="search" class="filter-control"
+                        maxlength="100" :placeholder="searchPlaceholder" />
+                </div>
+                <div class="filter">
+                    <label for="report-business">{{ $t('business_name') }}</label>
+                    <select id="report-business" v-model="filters.business_id" class="filter-control">
+                        <option value="">{{ $t('all_businesses') }}</option>
+                        <option v-for="business in businesses" :key="business.id" :value="business.id">
+                            {{ business.business_name }}
+                        </option>
+                    </select>
+                </div>
+                <div v-if="statusFilter" class="filter">
+                    <label for="report-status">{{ statusFilter.label }}</label>
+                    <select id="report-status" v-model="filters.status" class="filter-control">
+                        <option value="">{{ $t('activity_all') }}</option>
+                        <option v-for="option in statusFilter.options" :key="option.value" :value="option.value">
+                            {{ option.label }}
+                        </option>
+                    </select>
+                </div>
+                <template v-if="dateFilter">
+                    <div class="filter">
+                        <label for="report-from">{{ $t('from_date') }}</label>
+                        <input id="report-from" v-model="filters.from" type="date" class="filter-control"
+                            :max="filters.to || null" />
+                    </div>
+                    <div class="filter">
+                        <label for="report-to">{{ $t('to_date') }}</label>
+                        <input id="report-to" v-model="filters.to" type="date" class="filter-control"
+                            :min="filters.from || null" />
+                    </div>
+                </template>
+                <div v-if="hasFilters" class="filter filter-clear">
+                    <button type="button" class="btn btn-link p-0" @click="resetFilters">
+                        {{ $t('clear_filters') }}
+                    </button>
+                </div>
+            </div>
+
+            <Vue3EasyDataTable v-model:server-options="serverOptions" :server-items-length="total" :headers="headers"
+                :items="rows" :loading="loading" :rows-items="[10, 25, 50, 100]" buttons-pagination
+                :rows-per-page-message="$t('activity_rows_per_page')" :rows-of-page-separator-message="$t('activity_of')"
+                :empty-message="$t('no_data_found')" theme-color="#9A77BC" table-class-name="rm-table">
+                <template v-for="(_, name) in $slots" :key="name" #[name]="item">
+                    <slot :name="name" v-bind="item" />
+                </template>
+            </Vue3EasyDataTable>
+        </div>
+    </div>
+</template>
+
+<style scoped>
+.page-title {
+    margin: 0;
+    color: #101828;
+    font-size: 22px;
+    font-weight: 700;
+}
+
+.page-subtitle {
+    margin: 2px 0 0;
+    color: #667085;
+    font-size: 13px;
+}
+
+.record-count {
+    color: #475467;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.toolbar-button {
+    padding: 7px 14px;
+    border: 1px solid #d0d5dd;
+    border-radius: 8px;
+    background: #fff;
+    color: #344054;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.toolbar-button:disabled {
+    opacity: 0.6;
+}
+
+.report-card {
+    overflow: hidden;
+    border: 1px solid #eaecf0;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(16, 24, 40, 0.06);
+}
+
+.filters {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    padding: 16px;
+    border-bottom: 1px solid #eaecf0;
+}
+
+.filter label {
+    display: block;
+    margin-bottom: 4px;
+    color: #475467;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.filter-search {
+    grid-column: span 2;
+}
+
+.filter-clear {
+    align-self: end;
+    padding-bottom: 6px;
+}
+
+.filter-control {
+    width: 100%;
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid #d0d5dd;
+    border-radius: 8px;
+    background-color: #fff;
+    color: #101828;
+    font-size: 13px;
+}
+
+.filter-control:focus {
+    border-color: #9a77bc;
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(154, 119, 188, 0.2);
+}
+
+@media (max-width: 991px) {
+    .filters {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 575px) {
+    .filters {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .filter-search {
+        grid-column: auto;
+    }
+}
+</style>

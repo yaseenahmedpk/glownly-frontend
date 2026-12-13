@@ -9,6 +9,7 @@ import { hasPermission, hasAnyRole } from '../../helpers/authHelper';
 import { useAuthStore } from '../../stores/authStore';
 import { updateCouponStatus, deleteCoupon, regenerateCouponQrCode } from '../../services/couponService';
 import { showErrorAlert } from '../../helpers/swal';
+import { formatCouponDate } from '../../helpers/couponDate'
 import { handleApiError } from '../../helpers/handleApiError';
 import { useToast } from '../../helpers/useToast';
 import Swal from 'sweetalert2';
@@ -106,12 +107,6 @@ const confirmStatusChange = async (coupon, newStatus) => {
 
 const formatMoney = (value) => Number(value).toLocaleString('en-MY', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 
-// Use the stored calendar date as-is (same as the edit form) so the browser timezone cannot shift it.
-const formatDate = (value) => {
-    const [year, month, day] = String(value).slice(0, 10).split('-').map(Number);
-    return new Date(year, month - 1, day).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-};
-
 const formatDiscount = (coupon) => {
     const discountType = coupon.discount_type;
     const discountValue = coupon.discount_value;
@@ -152,8 +147,8 @@ const formatValidity = (coupon) => {
             ? t('days_after_claim_short', { days: coupon.validity_days })
             : t('validity_types.days_after_claim');
     }
-    const start = coupon.starts_at ? formatDate(coupon.starts_at) : '';
-    const expiry = coupon.expires_at ? formatDate(coupon.expires_at) : '';
+    const start = coupon.starts_at ? formatCouponDate(coupon.starts_at) : '';
+    const expiry = coupon.expires_at ? formatCouponDate(coupon.expires_at) : '';
     if (start && expiry) {
         return `${start} – ${expiry}`;
     }

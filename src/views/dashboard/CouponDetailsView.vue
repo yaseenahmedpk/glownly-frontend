@@ -1,7 +1,8 @@
 <script setup>
 import { ref, onMounted } from "vue";
 import { useRoute, useRouter, onBeforeRouteLeave } from "vue-router";
-import { getCoupon, updateCouponStatus } from "../../services/couponService";
+import { getCouponDetails, updateCouponStatus } from "../../services/couponService";
+import { formatCouponDate } from '../../helpers/couponDate'
 import { handleApiError } from '../../helpers/handleApiError'
 import { showErrorAlert } from '../../helpers/swal'
 import { useToast } from '../../helpers/useToast'
@@ -36,7 +37,7 @@ const getStatusClass = (status) => {
 const formatDiscount = (item) => {
     const discountType = item.discount_type;
     const discountValue = item.discount_value;
-    const maxDiscount = item.max_discount_amount;
+    const maxDiscount = item.maximum_discount_amount;
 
     if (discountType === 'percentage') {
         let text = `${discountValue}% ${t('off')}`;
@@ -52,12 +53,12 @@ const formatDiscount = (item) => {
 
 const formatValidity = (item) => {
     if (item.validity_type === 'fixed_dates') {
-        const start = item.start_date ? new Date(item.start_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
-        const expiry = item.expiry_date ? new Date(item.expiry_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+        const start = item.starts_at ? formatCouponDate(item.starts_at) : '';
+        const expiry = item.expires_at ? formatCouponDate(item.expires_at) : '';
         if (start && expiry) {
             return `${start} → ${expiry}`;
         }
-        return expiry || start || '-';
+        return expiry || start || t('no_expiry');
     } else if (item.validity_type === 'days_after_claim') {
         return `${item.validity_days || 0} ${t('days')}`;
     }
@@ -66,8 +67,9 @@ const formatValidity = (item) => {
 
 const formatAvailability = (item) => {
     const scope = item.availability_type;
-    const branchCount = item.branch_ids?.length || 0;
-    const businessCount = item.business_ids?.length || 0;
+    const targets = item.targets || [];
+    const branchCount = targets.filter(target => target.branch_id).length;
+    const businessCount = targets.filter(target => !target.branch_id && target.business_id).length;
 
     if (scope === 'owner_all_branches') {
         return t('all_branches');
@@ -87,6 +89,7 @@ const getCouponTypeLabel = (type) => {
         welcome: t('coupon_types.welcome'),
         campaign: t('coupon_types.campaign'),
         promotional: t('coupon_types.promotional'),
+        rewards: t('coupon_types.rewards'),
     };
     return typeMap[type] || type;
 };
@@ -101,8 +104,8 @@ const canShowCouponActions = (coupon) => {
 const fetchCoupon = async () => {
     try {
         loading.value = true;
-        const response = await getCoupon(route.params.id);
-        coupon.value = response.data;
+        const response = await getCouponDetails(route.params.id);
+        coupon.value = response.data.data;
     } catch (error) {
         showErrorAlert(handleApiError(error, t));
         router.push('/coupons');
@@ -200,15 +203,15 @@ onMounted(() => {
                                 <div class="d-flex align-items-center gap-2 mb-2">
                                     <h4 class="mb-0 font-weight-bold" style="color: #1A1A2E;">{{ coupon.title }}</h4>
                                     <span :class="['badge', getStatusClass(coupon.status)]" style="border-radius: 6px; font-size: 12px; font-weight: 600; padding: 6px 12px;">
-                                        {{ $t('status_' + (coupon.status || '-')) || '-' }}}
+                                        {{ $t('status_' + (coupon.status || '-')) || '-' }}
                                     </span>
                                     <span v-if="coupon.coupon_type === 'welcome'" class="badge" style="background: rgba(0, 180, 216, 0.1); color: #00B4D8; border-radius: 6px; font-size: 12px; font-weight: 600; padding: 6px 12px;">
                                         {{ $t('welcome_coupon') }}
                                     </span>
                                 </div>
                                 <p v-if="coupon.description" class="text-muted mb-0" style="font-size: 14px;">{{ coupon.description }}</p>
-                                <div v-if="coupon.code" class="mt-2">
-                                    <code class="px-3 py-1" style="background: #F8F9FB; border: 1px solid #E5E7EB; border-radius: 6px; font-size: 14px; font-weight: 600; color: #9A77BC;">{{ coupon.code }}</code>
+                                <div v-if="coupon.coupon_code" class="mt-2">
+                                    <code class="px-3 py-1" style="background: #F8F9FB; border: 1px solid #E5E7EB; border-radius: 6px; font-size: 14px; font-weight: 600; color: #9A77BC;">{{ coupon.coupon_code }}</code>
                                 </div>
                             </div>
                         </div>
@@ -240,14 +243,14 @@ onMounted(() => {
                             <div class="col-md-6 col-lg-4 mb-3">
                                 <div class="text-muted mb-1" style="font-size: 12px; font-weight: 500;">{{ $t('eligibility') }}</div>
                                 <div class="font-weight-bold" style="font-size: 14px; color: #1A1A2E;">
-                                    {{ $t('eligibility_types.' + (coupon.eligibility_type || '-')) || coupon.eligibility_type || '-' }}}
+                                    {{ $t('eligibility_types.' + (coupon.eligibility_type || '-')) || coupon.eligibility_type || '-' }}
                                 </div>
                             </div>
                             <div class="col-md-6 col-lg-4 mb-3">
                                 <div class="text-muted mb-1" style="font-size: 12px; font-weight: 500;">{{ $t('coupon_status') }}</div>
                                 <div class="font-weight-bold" style="font-size: 14px;">
                                     <span :class="['badge', getStatusClass(coupon.status)]" style="border-radius: 6px; font-size: 12px; font-weight: 600; padding: 6px 12px;">
-                                        {{ $t('status_' + (coupon.status || '-')) || '-' }}}
+                                        {{ $t('status_' + (coupon.status || '-')) || '-' }}
                                     </span>
                                 </div>
                             </div>
@@ -271,15 +274,15 @@ onMounted(() => {
                         <div class="row">
                             <div class="col-md-6 col-lg-4 mb-3">
                                 <div class="text-muted mb-1" style="font-size: 12px; font-weight: 500;">{{ $t('discount_type') }}</div>
-                                <div class="font-weight-bold" style="font-size: 14px; color: #1A1A2E;">{{ $t('discount_types.' + (coupon.discount_type || '-')) || coupon.discount_type || '-' }}}</div>
+                                <div class="font-weight-bold" style="font-size: 14px; color: #1A1A2E;">{{ $t('discount_types.' + (coupon.discount_type || '-')) || coupon.discount_type || '-' }}</div>
                             </div>
                             <div class="col-md-6 col-lg-4 mb-3">
                                 <div class="text-muted mb-1" style="font-size: 12px; font-weight: 500;">{{ $t('discount_value') }}</div>
                                 <div class="font-weight-bold" style="font-size: 14px; color: #1A1A2E;" v-html="formatDiscount(coupon)"></div>
                             </div>
-                            <div class="col-md-6 col-lg-4 mb-3" v-if="coupon.minimum_purchase">
+                            <div class="col-md-6 col-lg-4 mb-3" v-if="Number(coupon.minimum_purchase_amount) > 0">
                                 <div class="text-muted mb-1" style="font-size: 12px; font-weight: 500;">{{ $t('minimum_purchase') }}</div>
-                                <div class="font-weight-bold" style="font-size: 14px; color: #1A1A2E;">RM {{ coupon.minimum_purchase }}</div>
+                                <div class="font-weight-bold" style="font-size: 14px; color: #1A1A2E;">RM {{ coupon.minimum_purchase_amount }}</div>
                             </div>
                         </div>
                     </div>
@@ -301,7 +304,7 @@ onMounted(() => {
                         <div class="row">
                             <div class="col-md-6 col-lg-4 mb-3">
                                 <div class="text-muted mb-1" style="font-size: 12px; font-weight: 500;">{{ $t('validity_type') }}</div>
-                                <div class="font-weight-bold" style="font-size: 14px; color: #1A1A2E;">{{ $t('validity_types.' + (coupon.validity_type || '-')) || coupon.validity_type || '-' }}}</div>
+                                <div class="font-weight-bold" style="font-size: 14px; color: #1A1A2E;">{{ $t('validity_types.' + (coupon.validity_type || '-')) || coupon.validity_type || '-' }}</div>
                             </div>
                             <div class="col-md-6 col-lg-4 mb-3">
                                 <div class="text-muted mb-1" style="font-size: 12px; font-weight: 500;">{{ $t('validity') }}</div>
@@ -343,7 +346,7 @@ onMounted(() => {
                             </div>
                             <div class="col-md-6 col-lg-4 mb-3">
                                 <div class="text-muted mb-1" style="font-size: 12px; font-weight: 500;">{{ $t('uses_per_customer') }}</div>
-                                <div class="font-weight-bold" style="font-size: 14px; color: #1A1A2E;">{{ coupon.usage_limit_per_customer || coupon.uses_per_customer || 1 }}</div>
+                                <div class="font-weight-bold" style="font-size: 14px; color: #1A1A2E;">{{ coupon.usage_limit_per_customer || 1 }}</div>
                             </div>
                         </div>
                     </div>

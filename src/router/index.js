@@ -168,6 +168,30 @@ const routes = [
              component: () => import("../views/dashboard/ActivityLogsView.vue"),
              meta: { requiresAuth: true, permissions: ["can_see_activities", "can_see_system_logs"] },
           },
+          {
+             path: "/customers",
+             name: "Customers",
+             component: () => import("../views/dashboard/CustomersView.vue"),
+             meta: { requiresAuth: true, superAdmin: true },
+          },
+          {
+             path: "/customer-visits",
+             name: "CustomerVisits",
+             component: () => import("../views/dashboard/CustomerVisitsView.vue"),
+             meta: { requiresAuth: true, superAdmin: true },
+          },
+          {
+             path: "/pending-customers",
+             name: "PendingCustomers",
+             component: () => import("../views/dashboard/PendingCustomersView.vue"),
+             meta: { requiresAuth: true, superAdmin: true },
+          },
+          {
+             path: "/pending-customer-visits",
+             name: "PendingCustomerVisits",
+             component: () => import("../views/dashboard/PendingCustomerVisitsView.vue"),
+             meta: { requiresAuth: true, superAdmin: true },
+          },
        ],
   },
 ];
@@ -185,6 +209,10 @@ router.beforeEach((to, from) => {
   }
 
   if (to.path === "/login" && isAuthenticated) {
+    return "/dashboard";
+  }
+
+  if (to.meta.superAdmin && !authStore.isSuperAdmin) {
     return "/dashboard";
   }
 

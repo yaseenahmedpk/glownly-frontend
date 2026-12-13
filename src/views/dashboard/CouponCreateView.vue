@@ -8,6 +8,7 @@ import {
 } from "../../services/couponService";
 import { getBranches } from "../../services/branchService";
 import { getBusinesses } from "../../services/businessService";
+import { toDateInput, toTimeInput, toUtcIso } from '../../helpers/couponDate'
 import { handleApiError } from '../../helpers/handleApiError'
 import { showErrorAlert } from '../../helpers/swal'
 import Swal from "sweetalert2";
@@ -207,10 +208,10 @@ const fetchCoupon = async (id) => {
             business_ids: (data.targets || []).filter(target => !target.branch_id && target.business_id).map(target => target.business_id),
             eligibility_type: data.eligibility_type || 'all',
             validity_type: data.validity_type || 'fixed_dates',
-            start_date: data.starts_at ? data.starts_at.slice(0, 10) : '',
-            start_time: data.starts_at ? data.starts_at.slice(11, 16) : '00:00',
-            expiry_date: data.expires_at ? data.expires_at.slice(0, 10) : '',
-            expiry_time: data.expires_at ? data.expires_at.slice(11, 16) : '23:59',
+            start_date: data.starts_at ? toDateInput(data.starts_at) : '',
+            start_time: data.starts_at ? toTimeInput(data.starts_at) : '00:00',
+            expiry_date: data.expires_at ? toDateInput(data.expires_at) : '',
+            expiry_time: data.expires_at ? toTimeInput(data.expires_at) : '23:59',
             validity_days: data.validity_days || 30,
             usage_limit: data.usage_limit || '',
             uses_per_customer: data.usage_limit_per_customer || 1,
@@ -315,8 +316,8 @@ const saveCouponPayload = async (sendNotification) => {
         };
 
         if (form.validity_type === 'fixed_dates') {
-            payload.starts_at = `${form.start_date}T${form.start_time || '00:00'}:00`;
-            payload.expires_at = `${form.expiry_date}T${form.expiry_time || '23:59'}:00`;
+            payload.starts_at = toUtcIso(form.start_date, form.start_time || '00:00');
+            payload.expires_at = toUtcIso(form.expiry_date, form.expiry_time || '23:59');
         }
 
         // Targets: business coupons target own branches (branch_ids);
