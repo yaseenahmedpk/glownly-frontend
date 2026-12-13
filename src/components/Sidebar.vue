@@ -6,6 +6,7 @@ import SidebarAccount from './SidebarAccount.vue'
 import { useUiStore } from '../stores/ui'
 import { useAuthStore } from '../stores/authStore'
 import { hasPermission } from '../helpers/authHelper'
+import { STAFF_PAGES, ownStaffMember, usesStaffDashboard } from '../helpers/staffSelf'
 import logo from '../assets/images/remaken_logo.png'
 import logoMark from '../assets/images/remaken_admin.png'
 
@@ -43,14 +44,19 @@ const SETTINGS = [
     { to: '/permissions', label: 'permissions', needs: ['can_access_permissions_navigation'], routes: ['Permissions'] },
 ]
 
+const MY_WORK = STAFF_PAGES.map((page) => ({ ...page, routes: [page.name] }))
+
 const allowed = (item) => item.needs.every((permission) => hasPermission(permission))
 const isActive = (item) => item.routes.includes(route.name)
 
 // Top to bottom: entries with `items` are collapsible groups, the rest are links.
 const entries = computed(() => {
     const [dashboard, ...rest] = MAIN
+    const isStaff = usesStaffDashboard()
     return [
-        dashboard,
+        isStaff ? { ...dashboard, needs: [] } : dashboard,
+        // Staff work from these links; managers who are also staff find them in a group.
+        ...(isStaff ? MY_WORK : [{ key: 'sf_my_work', icon: 'briefcase', items: ownStaffMember() ? MY_WORK.filter(allowed) : [] }]),
         { key: 'customers', icon: 'customers', items: authStore.isSuperAdmin ? CUSTOMERS : [] },
         ...rest,
         { key: 'settings', icon: 'settings', items: hasPermission('can_access_settings_nav') ? SETTINGS.filter(allowed) : [] },

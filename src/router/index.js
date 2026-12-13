@@ -13,6 +13,7 @@ import CustomerReferralView from "../views/CustomerReferralView.vue";
 import { useAuthStore } from "../stores/authStore";
 import { useOnboardingStore } from "../stores/onboardingStore";
 import { hasPermission } from "../helpers/authHelper";
+import { ownStaffMember } from "../helpers/staffSelf";
 
 const routes = [
   { path: "/", component: LoginView },
@@ -192,6 +193,61 @@ const routes = [
              component: () => import("../views/dashboard/PendingCustomerVisitsView.vue"),
              meta: { requiresAuth: true, superAdmin: true },
           },
+          // Staff self-service: the signed-in staff member's own records.
+          {
+             path: "/scan-attendance",
+             name: "ScanAttendance",
+             component: () => import("../views/dashboard/staff/ScanAttendanceView.vue"),
+             meta: { requiresAuth: true, staffSelf: true, permission: "can_mark_attendance" },
+          },
+          {
+             path: "/scan-customer",
+             name: "ScanCustomer",
+             component: () => import("../views/dashboard/staff/ScanCustomerView.vue"),
+             meta: { requiresAuth: true, staffSelf: true, permission: "can_scan_customer_qr" },
+          },
+          {
+             path: "/my-attendance",
+             name: "MyAttendance",
+             component: () => import("../views/dashboard/staff/MyAttendanceView.vue"),
+             meta: { requiresAuth: true, staffSelf: true },
+          },
+          {
+             path: "/my-leaves",
+             name: "MyLeaves",
+             component: () => import("../views/dashboard/staff/MyLeavesView.vue"),
+             meta: { requiresAuth: true, staffSelf: true, permission: "can_access_my_leaves" },
+          },
+          {
+             path: "/leave-calendar",
+             name: "LeaveCalendar",
+             component: () => import("../views/dashboard/staff/LeaveCalendarView.vue"),
+             meta: { requiresAuth: true, staffSelf: true },
+          },
+          {
+             path: "/my-payroll",
+             name: "MyPayroll",
+             component: () => import("../views/dashboard/staff/MyPayrollView.vue"),
+             meta: { requiresAuth: true, staffSelf: true, permission: "can_access_my_payroll" },
+          },
+          {
+             path: "/my-schedule",
+             name: "MySchedule",
+             component: () => import("../views/dashboard/staff/MyScheduleView.vue"),
+             meta: { requiresAuth: true, staffSelf: true },
+          },
+          {
+             path: "/my-advances",
+             name: "MyAdvances",
+             component: () => import("../views/dashboard/staff/MyAdvancesView.vue"),
+             meta: { requiresAuth: true, staffSelf: true, permission: "can_request_advance_payment" },
+          },
+          {
+             path: "/my-jobs",
+             name: "MyJobs",
+             component: () => import("../views/dashboard/staff/MyJobsView.vue"),
+             meta: { requiresAuth: true, staffSelf: true, permission: "can_access_my_jobs" },
+          },
        ],
   },
 ];
@@ -213,6 +269,10 @@ router.beforeEach((to, from) => {
   }
 
   if (to.meta.superAdmin && !authStore.isSuperAdmin) {
+    return "/dashboard";
+  }
+
+  if (to.meta.staffSelf && !ownStaffMember()) {
     return "/dashboard";
   }
 
