@@ -7,6 +7,7 @@ import { useToast } from '../../helpers/useToast'
 import { getBusinessDashboard } from '../../services/dashboardService'
 import { getBranches } from '../../services/branchService'
 import AppIcon from '../../components/common/AppIcon.vue'
+import ScanActions from '../../components/staff/ScanActions.vue'
 import EarningsChart from '../../components/dashboard/EarningsChart.vue'
 import AttendanceToday from '../../components/dashboard/AttendanceToday.vue'
 import AnnualLeaveCalendar from '../../components/dashboard/AnnualLeaveCalendar.vue'
@@ -136,6 +137,8 @@ onUnmounted(() => {
             </select>
         </div>
     </Teleport>
+
+    <ScanActions />
 
     <div v-if="failed" class="db-card db-empty mb-3" role="alert">
         <p>{{ $t('db_load_failed') }}</p>

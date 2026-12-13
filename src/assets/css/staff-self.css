@@ -429,7 +429,7 @@ a.sf-jobs:hover {
   margin-bottom: 16px;
 }
 
-.sf-page a.sf-action {
+.sf-actions a.sf-action {
   display: flex;
   align-items: center;
   gap: 16px;
@@ -439,7 +439,7 @@ a.sf-jobs:hover {
   color: #fff;
 }
 
-.sf-page a.sf-action:hover {
+.sf-actions a.sf-action:hover {
   background: #4c3267;
   text-decoration: none;
 }
@@ -566,4 +566,77 @@ a.sf-jobs:hover {
 .sf-dialog-who {
   margin: -8px 0 16px;
   color: #665e70;
+}
+
+/* Owner and manager screens */
+.sf-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+  margin: 0 0 16px;
+}
+
+.sf-stats dt {
+  color: #665e70;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.sf-stats dd {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.sf-settings {
+  max-width: 640px;
+}
+
+.sf-switch {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sf-switch input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 3px;
+  accent-color: #74509a;
+}
+
+.sf-switch small {
+  display: block;
+  color: #665e70;
+  font-weight: 400;
+}
+
+.sf-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sf-pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 12px;
+  font-size: 14px;
+}
+
+.sf-phone {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 12px;
+}
+
+.sf-actions a.sf-action:focus-visible {
+  outline: 3px solid rgba(116, 80, 154, 0.45);
+  outline-offset: 2px;
 }

@@ -1,7 +1,7 @@
 import API from "./api";
 import { getBranches } from "./branchService";
 import { useAuthStore } from "../stores/authStore";
-import { ownStaffMember } from "../helpers/staffSelf";
+import { currentBusinessId, ownStaffMember } from "../helpers/staffSelf";
 
 // Every call is about the signed-in staff member, never about a colleague.
 const withStaff = (request) => {
@@ -89,14 +89,14 @@ export const requestAdvance = (payload) =>
 
 export const deleteAdvance = (id) => API.delete(`/v1/staff-advances/${id}`);
 
-/** Branches this person works at; the whole business when none are assigned. */
-export const getMyBranches = () =>
-  withStaff(async (staff) => {
-    const assigned = (useAuthStore().user.staff_branches ?? []).filter(
-      (branch) => Number(branch.business_id) === Number(staff.business_id),
-    );
-    return assigned.length ? assigned : (await getBranches(staff.business_id)).data.branches;
-  });
+/** Branches this person works at; the whole business when none are assigned, as for owners. */
+export const getMyBranches = async () => {
+  const businessId = currentBusinessId();
+  const assigned = (useAuthStore().user.staff_branches ?? []).filter(
+    (branch) => Number(branch.business_id) === Number(businessId),
+  );
+  return assigned.length ? assigned : (await getBranches(businessId)).data.branches;
+};
 
 /** Checks in, or checks out when already checked in: the API decides. */
 export const markAttendance = (payload) =>
@@ -111,14 +111,20 @@ export const markAttendance = (payload) =>
 export const getCustomer = (id) => API.get(`/v1/admin/customer/${id}`);
 
 export const startJob = (customerId, branchId) =>
-  withStaff((staff) =>
-    API.post("/v1/customer-start-job", {
-      customer_id: customerId,
-      branch_id: branchId,
-      business_id: staff.business_id,
-      staff_id: staff.user_id, // this endpoint wants the user, not the staff record
-    }),
-  );
+  API.post("/v1/customer-start-job", {
+    customer_id: customerId,
+    branch_id: branchId,
+    business_id: currentBusinessId(),
+    staff_id: useAuthStore().user.id, // this endpoint wants the user, not the staff record
+  });
+
+/** Tells whether a phone number belongs to a registered customer. */
+export const findCustomerByPhone = (payload) =>
+  API.post("/v1/pending-customers/lookup", { ...payload, business_id: currentBusinessId() });
+
+/** Saves a finished visit for a customer who has not registered. */
+export const savePendingVisit = (payload) =>
+  API.post("/v1/pending-customer-visits", { ...payload, business_id: currentBusinessId() });
 
 export const completeJob = (payload) => API.post("/v1/customer-end-job", payload);
 

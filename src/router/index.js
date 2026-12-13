@@ -13,7 +13,7 @@ import CustomerReferralView from "../views/CustomerReferralView.vue";
 import { useAuthStore } from "../stores/authStore";
 import { useOnboardingStore } from "../stores/onboardingStore";
 import { hasPermission } from "../helpers/authHelper";
-import { ownStaffMember } from "../helpers/staffSelf";
+import { currentBusinessId, ownStaffMember } from "../helpers/staffSelf";
 
 const routes = [
   { path: "/", component: LoginView },
@@ -193,6 +193,86 @@ const routes = [
              component: () => import("../views/dashboard/PendingCustomerVisitsView.vue"),
              meta: { requiresAuth: true, superAdmin: true },
           },
+          // Owners and branch managers: the selected business.
+          {
+             path: "/staff-attendance",
+             name: "StaffAttendance",
+             component: () => import("../views/dashboard/manage/StaffAttendanceView.vue"),
+             meta: { requiresAuth: true, business: true, permissions: ["can_access_staff_attendance"] },
+          },
+          {
+             path: "/leave-requests",
+             name: "LeaveRequests",
+             component: () => import("../views/dashboard/manage/LeaveRequestsView.vue"),
+             meta: { requiresAuth: true, business: true, permissions: ["can_access_hr_navigation", "can_access_hr_leaves"] },
+          },
+          {
+             path: "/leave-types",
+             name: "LeaveTypes",
+             component: () => import("../views/dashboard/manage/LeaveTypesView.vue"),
+             meta: { requiresAuth: true, business: true, permissions: ["can_access_hr_navigation", "can_access_hr_leaves_type"] },
+          },
+          {
+             path: "/leave-policies",
+             name: "LeavePolicies",
+             component: () => import("../views/dashboard/manage/LeavePoliciesView.vue"),
+             meta: { requiresAuth: true, business: true, permissions: ["can_access_hr_navigation", "can_access_hr_leaves_policies"] },
+          },
+          {
+             path: "/advance-requests",
+             name: "AdvanceRequests",
+             component: () => import("../views/dashboard/manage/AdvanceRequestsView.vue"),
+             meta: { requiresAuth: true, business: true, permissions: ["can_view_advance_requests"] },
+          },
+          {
+             path: "/earnings-report",
+             name: "EarningsReport",
+             component: () => import("../views/dashboard/manage/EarningsReportView.vue"),
+             meta: { requiresAuth: true, business: true, permissions: ["can_access_reports", "can_access_earning_report"] },
+          },
+          {
+             path: "/attendance-salary-report",
+             name: "AttendanceSalaryReport",
+             component: () => import("../views/dashboard/manage/AttendanceSalaryReportView.vue"),
+             meta: { requiresAuth: true, business: true, permissions: ["can_access_reports", "can_access_staff_payroll_report"] },
+          },
+          {
+             path: "/customer-report",
+             name: "CustomerReport",
+             component: () => import("../views/dashboard/manage/CustomerReportView.vue"),
+             meta: { requiresAuth: true, business: true, permissions: ["can_access_customer_report"] },
+          },
+          {
+             path: "/customer-report/:kind(registered|pending)/:id(\\d+)",
+             name: "CustomerReportDetails",
+             component: () => import("../views/dashboard/manage/CustomerReportDetailsView.vue"),
+             props: true,
+             meta: { requiresAuth: true, business: true, permissions: ["can_access_customer_report"] },
+          },
+          {
+             path: "/attendance-settings",
+             name: "AttendanceSettings",
+             component: () => import("../views/dashboard/manage/AttendanceSettingsView.vue"),
+             meta: { requiresAuth: true, business: true, permissions: ["can_access_attendance_settings"] },
+          },
+          {
+             path: "/advance-settings",
+             name: "AdvanceSettings",
+             component: () => import("../views/dashboard/manage/AdvanceSettingsView.vue"),
+             meta: { requiresAuth: true, business: true, permissions: ["can_access_advance_settings"] },
+          },
+          {
+             path: "/coupon-settings",
+             name: "CouponSettings",
+             component: () => import("../views/dashboard/manage/CouponSettingsView.vue"),
+             meta: { requiresAuth: true, business: true, permissions: ["can_access_coupons", "can_edit_coupon"] },
+          },
+          {
+             path: "/tax-settings",
+             name: "TaxSettings",
+             component: () => import("../views/dashboard/manage/TaxSettingsView.vue"),
+             meta: { requiresAuth: true, business: true, permissions: ["can_access_tax_settings"] },
+          },
           // Staff self-service: the signed-in staff member's own records.
           {
              path: "/scan-attendance",
@@ -204,7 +284,7 @@ const routes = [
              path: "/scan-customer",
              name: "ScanCustomer",
              component: () => import("../views/dashboard/staff/ScanCustomerView.vue"),
-             meta: { requiresAuth: true, staffSelf: true, permission: "can_scan_customer_qr" },
+             meta: { requiresAuth: true, business: true, permission: "can_scan_customer_qr" },
           },
           {
              path: "/my-attendance",
@@ -222,7 +302,7 @@ const routes = [
              path: "/leave-calendar",
              name: "LeaveCalendar",
              component: () => import("../views/dashboard/staff/LeaveCalendarView.vue"),
-             meta: { requiresAuth: true, staffSelf: true },
+             meta: { requiresAuth: true, business: true },
           },
           {
              path: "/my-payroll",
@@ -269,6 +349,10 @@ router.beforeEach((to, from) => {
   }
 
   if (to.meta.superAdmin && !authStore.isSuperAdmin) {
+    return "/dashboard";
+  }
+
+  if (to.meta.business && (authStore.isSuperAdmin || !currentBusinessId())) {
     return "/dashboard";
   }
 

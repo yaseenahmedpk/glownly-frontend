@@ -7,14 +7,15 @@ export const ownStaffMember = () => {
   return (!isSuperAdmin && user?.staff_member) || null;
 };
 
+/** The shop someone is working in: the selected one, or the one that employs them. */
+export const currentBusinessId = () => useAuthStore().company?.id ?? ownStaffMember()?.business_id ?? null;
+
 /** Same rule as the mobile app: staff without the owner dashboard get their own home. */
 export const usesStaffDashboard = () =>
   !!ownStaffMember() && !hasPermission("can_access_owner_dashboard");
 
 /** Self-service screens, for the sidebar. Their routes are in router/index.js. */
 export const STAFF_PAGES = [
-  { to: "/scan-attendance", name: "ScanAttendance", label: "sf_mark_attendance", icon: "scan", needs: ["can_mark_attendance"] },
-  { to: "/scan-customer", name: "ScanCustomer", label: "sf_scan_customer", icon: "customers", needs: ["can_scan_customer_qr"] },
   { to: "/my-attendance", name: "MyAttendance", label: "sf_my_attendance", icon: "clock", needs: [] },
   { to: "/my-leaves", name: "MyLeaves", label: "sf_my_leaves", icon: "leave", needs: ["can_access_my_leaves"] },
   { to: "/leave-calendar", name: "LeaveCalendar", label: "sf_leave_calendar", icon: "calendar", needs: [] },

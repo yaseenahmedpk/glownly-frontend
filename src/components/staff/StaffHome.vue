@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import AppIcon from '../common/AppIcon.vue'
+import ScanActions from './ScanActions.vue'
 import StaffPage from './StaffPage.vue'
 import StaffPill from './StaffPill.vue'
 import AnnualLeaveCalendar from '../dashboard/AnnualLeaveCalendar.vue'
@@ -60,22 +61,7 @@ onUnmounted(() => document.removeEventListener('visibilitychange', refresh))
             <RouterLink to="/edit-profile">{{ $t('sf_complete_profile') }}</RouterLink>
         </div>
 
-        <div class="sf-actions">
-            <RouterLink v-if="hasPermission('can_mark_attendance')" to="/scan-attendance" class="sf-action">
-                <AppIcon name="scan" :size="32" />
-                <div>
-                    <strong>{{ $t('sf_mark_attendance') }}</strong>
-                    <span>{{ $t('sf_mark_attendance_subtitle') }}</span>
-                </div>
-            </RouterLink>
-            <RouterLink v-if="hasPermission('can_scan_customer_qr')" to="/scan-customer" class="sf-action">
-                <AppIcon name="customers" :size="32" />
-                <div>
-                    <strong>{{ $t('sf_scan_customer') }}</strong>
-                    <span>{{ $t('sf_scan_customer_subtitle') }}</span>
-                </div>
-            </RouterLink>
-        </div>
+        <ScanActions />
 
         <div class="sf-home">
             <section class="db-card">

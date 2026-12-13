@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import AppIcon from '../../../components/common/AppIcon.vue'
 import JobCloseDialog from '../../../components/staff/JobCloseDialog.vue'
+import CustomerByPhone from '../../../components/staff/CustomerByPhone.vue'
 import QrScanner from '../../../components/staff/QrScanner.vue'
 import StaffPage from '../../../components/staff/StaffPage.vue'
 import { useLoader } from '../../../components/staff/useLoader'
@@ -22,6 +23,7 @@ const closing = ref(false)
 const starting = ref(false)
 const message = ref('')
 const openJobExists = ref(false)
+const method = ref('qr') // qr | phone
 
 const { data: branches, loading, error, load } = useLoader(async () => {
     const list = await getMyBranches()
@@ -29,6 +31,12 @@ const { data: branches, loading, error, load } = useLoader(async () => {
     return list
 }, [])
 const branchName = computed(() => branches.value.find((branch) => branch.id === branchId.value)?.name)
+// Where the job that is still open can be finished.
+const openJobPage = computed(() => {
+    if (hasPermission('can_access_my_jobs')) return { to: '/my-jobs', label: 'sf_my_jobs' }
+    if (hasPermission('can_access_customer_report')) return { to: `/customer-report/registered/${customer.value.id}`, label: 'mg_open_customer' }
+    return null
+})
 const canStart = computed(() => hasPermission('can_start_customer_job'))
 
 const scanNext = () => {
@@ -39,13 +47,17 @@ const scanNext = () => {
     step.value = 'scan'
 }
 
-const findCustomer = async (raw) => {
+const openScanned = (raw) => {
     if (step.value !== 'scan') return
     const id = readScanCode(raw, ['customer_id', 'id', 'user_id', 'qr_code', 'code'])
     if (!/^[1-9]\d*$/.test(id)) {
         message.value = t('sf_customer_not_found')
         return
     }
+    openCustomer(id)
+}
+
+const openCustomer = async (id) => {
     step.value = 'busy'
     message.value = ''
     try {
@@ -98,18 +110,23 @@ const closed = (text) => {
                         <option v-for="branch in branches" :key="branch.id" :value="branch.id">{{ branch.name }}</option>
                     </select>
                 </div>
-                <QrScanner v-if="step === 'scan'" :hint="$t('sf_scan_customer_hint')" @scan="findCustomer" />
-                <div v-else class="sf-result" role="status">
+                <div v-if="hasPermission('can_add_customer')" class="sf-tabs" role="group" :aria-label="$t('sf_scan_customer')">
+                    <button v-for="option in ['qr', 'phone']" :key="option" type="button" :disabled="step === 'busy'"
+                        :aria-pressed="method === option" @click="method = option; message = ''">{{ $t(`mg_by_${option}`) }}</button>
+                </div>
+                <div v-if="step === 'busy'" class="sf-result" role="status">
                     <div class="spinner-border" aria-hidden="true"></div>
                     <p>{{ $t('sf_finding_customer') }}</p>
                 </div>
+                <QrScanner v-else-if="method === 'qr'" :hint="$t('sf_scan_customer_hint')" @scan="openScanned" />
+                <CustomerByPhone v-else :branch-id="branchId" @registered="openCustomer" @saved="closed" />
                 <p v-if="message" class="sf-error" role="alert">{{ message }}</p>
             </template>
 
             <div v-else-if="step === 'closed'" class="sf-result" role="status">
                 <span class="sf-today-icon is-in"><AppIcon name="check" :size="28" /></span>
                 <h2>{{ message }}</h2>
-                <p>{{ customer.full_name }}</p>
+                <p v-if="customer">{{ customer.full_name }}</p>
                 <button type="button" class="btn btn-primary" @click="scanNext">{{ $t('sf_scan_next_customer') }}</button>
             </div>
 
@@ -150,7 +167,7 @@ const closed = (text) => {
                     <p v-if="!canStart" class="sf-hint">{{ $t('sf_cannot_start_job') }}</p>
                     <p v-if="message" class="sf-error" role="alert">
                         {{ message }}
-                        <RouterLink v-if="openJobExists && hasPermission('can_access_my_jobs')" to="/my-jobs">{{ $t('sf_my_jobs') }}</RouterLink>
+                        <RouterLink v-if="openJobExists && openJobPage" :to="openJobPage.to">{{ $t(openJobPage.label) }}</RouterLink>
                     </p>
                     <div class="sf-form-actions">
                         <button type="button" class="btn btn-light" :disabled="starting" @click="scanNext">{{ $t('sf_scan_again') }}</button>

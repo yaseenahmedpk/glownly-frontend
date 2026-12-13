@@ -6,7 +6,7 @@ import StaffDialog from './StaffDialog.vue'
 import { cancelJob, checkCoupon, completeJob } from '../../services/staffSelfService'
 import { hasPermission } from '../../helpers/authHelper'
 import { handleApiError } from '../../helpers/handleApiError'
-import { formatMoney } from '../../helpers/staffSelf'
+import { formatMoney, ownStaffMember } from '../../helpers/staffSelf'
 import { readScanCode } from '../../helpers/scanCode'
 
 const props = defineProps({
@@ -20,6 +20,9 @@ const { t, locale } = useI18n()
 const CANCEL_REASONS = ['customer_request', 'staff_unavailable', 'business_closed', 'technical_issue', 'customer_late', 'other']
     .map((reason) => `staff_cancelled_the_job_because_${reason}`)
 const TITLES = { bill: 'sf_complete_job', coupon: 'sf_scan_coupon', cancel: 'sf_cancel_job' }
+
+// The coupon check on the API is only open to people with a staff record, so not to owners.
+const canScanCoupon = hasPermission('can_scan_coupon_qr') && !!ownStaffMember()
 
 const step = ref('bill') // bill | coupon | cancel
 const amount = ref('')
@@ -142,7 +145,7 @@ const cancel = () => {
                 <input id="sf-bill" v-model="amount" type="number" inputmode="decimal" min="0.01" step="0.01"
                     class="sf-control" :disabled="!!coupon" />
             </div>
-            <template v-if="hasPermission('can_scan_coupon_qr')">
+            <template v-if="canScanCoupon">
                 <div v-if="coupon" class="sf-hint sf-coupon">
                     <span>{{ $t('sf_coupon_applied', { title: coupon.title }) }}</span>
                     <button type="button" class="sf-link-danger" @click="coupon = null">{{ $t('sf_remove_coupon') }}</button>
