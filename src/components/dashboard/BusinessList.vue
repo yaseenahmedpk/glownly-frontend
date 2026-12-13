@@ -2,7 +2,7 @@
 import Vue3EasyDataTable from 'vue3-easy-data-table';
 import 'vue3-easy-data-table/dist/style.css';
 import { computed } from 'vue';
-import { onBeforeRouteLeave } from "vue-router";
+import { RouterLink, onBeforeRouteLeave, useRouter } from "vue-router";
 import { useI18n } from 'vue-i18n';
 import { hasPermission } from '../../helpers/authHelper';
 import { updateBusinessStatus } from '../../services/businessService';
@@ -14,6 +14,7 @@ import Swal from 'sweetalert2';
 const { t } = useI18n();
 const { toast } = useToast();
 
+const router = useRouter();
 defineProps({
     businesses: {
         type: Array,
@@ -24,23 +25,10 @@ defineProps({
 onBeforeRouteLeave(() => {
     document.querySelectorAll(".tooltip").forEach(el => el.remove());
 });
-const emit = defineEmits(['businessData', 'deleteBusiness', 'statusUpdated', 'viewBusiness'])
+const emit = defineEmits(['deleteBusiness', 'statusUpdated'])
 
-const selectBusiness = (business) => {
-    emit('businessData', {
-        id: business.id,
-        business_name: business.business_name,
-        account_type_name: business.account_type_name,
-        service_type_name: business.service_type_name,
-        status_name: business.status_name,
-        city: business.city,
-        branch: business.branch,
-    });
-}
-
-const viewBusiness = (business) => {
-    emit('viewBusiness', business);
-}
+const viewBusiness = (business) => router.push(`/businesses/${business.id}`)
+const editBusiness = (business) => router.push(`/businesses/${business.id}?edit=1`)
 
 const deleteBusiness = (business) => {
     emit('deleteBusiness', business.id);
@@ -93,7 +81,7 @@ const headers = computed(() => {
         :empty-message="$t('no_data_found')" :buttons-pagination="true" theme-color="#9A77BC"
         table-class-name="rm-table" :hide-footer="businesses.length <= 10">
         <template #item-business_name="item">
-            <span class="rm-cell-main">{{ item.business_name }}</span>
+            <RouterLink :to="`/businesses/${item.id}`" class="rm-cell-main">{{ item.business_name }}</RouterLink>
         </template>
         <template #item-branch="item">
             <span>{{ item.branch?.length || 0 }}</span>
@@ -115,7 +103,7 @@ const headers = computed(() => {
                 </svg>
                 <svg v-if="hasPermission('can_edit_business')"
                     xmlns="http://www.w3.org/2000/svg" width="18" style="color:green;cursor: pointer;"
-                    @click="selectBusiness(item)" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"
+                    @click="editBusiness(item)" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"
                     class="size-6 ml-2" v-tooltip="{ text: $t('edit'), placement: 'left' }">
                     <path stroke-linecap="round" stroke-linejoin="round"
                         d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />

@@ -48,8 +48,9 @@ export const getPendingCustomerDetails = (id) => API.get(`/v1/admin/pending-cust
 
 export const getEarnings = (filters) =>
   API.get("/v1/reports/earning", forBusiness({ include_pending: 1, ...filters }));
-export const getAttendanceSalary = (year, month) =>
-  API.get("/v1/reports/attendance-salary", forBusiness({ year, month }));
+/** `business` is for the super admin, who has no selected business. */
+export const getAttendanceSalary = (year, month, business) =>
+  API.get("/v1/reports/attendance-salary", forBusiness({ year, month, business_id: business ?? businessId() }));
 
 export const getAttendanceSettings = () => API.get(`/v1/attendance/settings/${businessId()}`);
 export const saveAttendanceSettings = (payload) =>

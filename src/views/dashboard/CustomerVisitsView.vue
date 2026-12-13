@@ -1,6 +1,7 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import VisitDialog from '../../components/admin/VisitDialog.vue';
 import CustomerReport from '../../components/customers/CustomerReport.vue';
 import ReportCell from '../../components/customers/ReportCell.vue';
 import StatusPill from '../../components/customers/StatusPill.vue';
@@ -9,6 +10,7 @@ import { VISIT_STATUSES, formatAmount, statusOptions } from '../../helpers/custo
 import { formatDate, formatTime } from '../../helpers/activityLog';
 
 const { t, locale } = useI18n();
+const viewing = ref(null);
 
 const headers = computed(() => [
     { text: t('cr_date'), value: 'started_at' },
@@ -36,7 +38,9 @@ const statusFilter = computed(() => ({
             <ReportCell :primary="formatDate(item.started_at, locale)" :secondary="formatTime(item.started_at, locale)" />
         </template>
         <template #item-customer_name="item">
-            <ReportCell :primary="item.customer_name" :secondary="item.customer_mobile" />
+            <button type="button" class="btn btn-link p-0 text-left" style="font-size: inherit" @click="viewing = { ...item }">
+                <ReportCell :primary="item.customer_name || $t('sa_visit_title', { id: item.id })" :secondary="item.customer_mobile" />
+            </button>
         </template>
         <template #item-business_name="item">
             <ReportCell :primary="item.business_name" :secondary="item.branch_name" />
@@ -49,4 +53,5 @@ const statusFilter = computed(() => ({
             <StatusPill :status="item.status" />
         </template>
     </CustomerReport>
+    <VisitDialog v-if="viewing" :visit="viewing" @close="viewing = null" />
 </template>

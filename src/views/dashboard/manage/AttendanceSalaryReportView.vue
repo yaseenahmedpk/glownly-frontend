@@ -1,19 +1,26 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import BusinessPicker from '../../../components/admin/BusinessPicker.vue'
+import { useBusinessReport } from '../../../components/admin/useBusinessReport'
 import StatRow from '../../../components/manage/StatRow.vue'
 import StaffPage from '../../../components/staff/StaffPage.vue'
 import StaffTable from '../../../components/staff/StaffTable.vue'
 import { useLoader } from '../../../components/staff/useLoader'
 import { getAttendanceSalary } from '../../../services/managementService'
+import { useAuthStore } from '../../../stores/authStore'
 import { formatDay, formatMoney, toIsoDay } from '../../../helpers/staffSelf'
 
 const { t, locale } = useI18n()
 const thisMonth = toIsoDay(new Date()).slice(0, 7)
 const month = ref(thisMonth)
 
-const { data: report, loading, error, load } = useLoader(
-    async () => (await getAttendanceSalary(...month.value.split('-').map(Number))).data, null)
+const { isSuperAdmin } = useAuthStore()
+const fetchReport = async (business) =>
+    (await getAttendanceSalary(...month.value.split('-').map(Number), business)).data
+const { businesses, businessId, changeBusiness, data: report, loading, error, load } = isSuperAdmin
+    ? useBusinessReport(fetchReport)
+    : useLoader(() => fetchReport(), null)
 watch(month, (value) => { if (value) load() })
 
 const money = (value) => formatMoney(value, locale.value, report.value.meta.currency_symbol || undefined)
@@ -40,6 +47,8 @@ const headers = computed(() => [
         :loading="loading && !report" :failed="!!error" @retry="load">
         <template #toolbar>
             <div class="sf-toolbar">
+                <BusinessPicker v-if="isSuperAdmin" :model-value="businessId" :businesses="businesses"
+                    @update:model-value="changeBusiness" />
                 <div class="sf-field">
                     <label for="sal-month">{{ $t('month') }}</label>
                     <input id="sal-month" v-model="month" type="month" :max="thisMonth" class="sf-control" />
@@ -50,8 +59,9 @@ const headers = computed(() => [
             </div>
         </template>
 
-        <StatRow :stats="stats" />
-        <StaffTable :headers="headers" :items="report.data" :empty-message="$t('no_data_found')">
+        <div v-if="!report" class="db-card db-empty"><p>{{ $t('sa_no_businesses') }}</p></div>
+        <StatRow v-if="report" :stats="stats" />
+        <StaffTable v-if="report" :headers="headers" :items="report.data" :empty-message="$t('no_data_found')">
             <template #item-full_name="item">
                 <span class="rm-cell-main">{{ item.full_name }}</span>
                 <span class="sf-sub">{{ item.employee_code }}</span>

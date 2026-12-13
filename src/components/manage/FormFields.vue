@@ -3,7 +3,7 @@ import { useId } from 'vue'
 
 /**
  * Draws a form from a list of fields:
- * { key, label, type: text | number | time | textarea | select | switch, hint?, options?, required?, min?, max?, step?, show? }
+ * { key, label, type: text | number | time | textarea | select | switch | checks | date | url, hint?, options?, required?, min?, max?, step?, show? }
  */
 defineProps({ fields: { type: Array, required: true } })
 const form = defineModel({ type: Object, required: true })
@@ -19,6 +19,13 @@ const id = useId()
                 <small v-if="field.hint">{{ field.hint }}</small>
             </span>
         </label>
+        <fieldset v-else-if="field.type === 'checks'" class="sf-checks">
+            <legend>{{ field.label }}</legend>
+            <label v-for="option in field.options" :key="option.value" class="sf-switch">
+                <input v-model="form[field.key]" type="checkbox" :value="option.value" />
+                <span>{{ option.label }}</span>
+            </label>
+        </fieldset>
         <div v-else class="sf-field">
             <label :for="`${id}-${field.key}`">{{ field.label }}</label>
             <select v-if="field.type === 'select'" :id="`${id}-${field.key}`" v-model="form[field.key]" class="sf-control">

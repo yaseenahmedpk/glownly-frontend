@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
 import { Modal } from "bootstrap";
 import { useI18n } from "vue-i18n";
+import { RouterLink } from "vue-router";
 import {
   Chart as ChartJS,
   Title,
@@ -509,7 +510,7 @@ const doughnutOptions = {
                   <td colspan="6" class="text-center text-muted py-4">{{ $t("no_data_found") }}</td>
                 </tr>
                 <tr v-for="b in data?.recent_businesses || []" :key="b.id">
-                  <td class="font-weight-bold">{{ b.name }}</td>
+                  <td class="font-weight-bold"><RouterLink :to="`/businesses/${b.id}`">{{ b.name }}</RouterLink></td>
                   <td>{{ b.owner || "—" }}</td>
                   <td>{{ b.account_type }}</td>
                   <td>{{ b.package || "—" }}</td>

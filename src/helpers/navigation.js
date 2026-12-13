@@ -14,14 +14,28 @@ const REST = [
   { to: "/advertisements", label: "advertisements", icon: "megaphone", needs: ["can_access_advertisement"], routes: ["Advertisements"] },
   { to: "/support-chat", label: "chat", icon: "chat", needs: ["can_access_support_chat", "can_give_support"], routes: ["SupportChat"] },
   { to: "/web-cms/blogs", label: "blogs", icon: "blog", needs: ["can_access_web_cms_navigation", "can_access_blog"], routes: ["Blogs"] },
-  { to: "/businesses", label: "business_list", icon: "building", needs: ["can_access_business"], routes: ["Businesses"] },
   { to: "/activity/logs", label: "logs", icon: "activity", needs: ["can_see_activities", "can_see_system_logs"], routes: ["ActivityLogs"] },
 ];
+
+// Super admin.
+const ALL_BUSINESSES = [
+  { to: "/businesses", label: "businesses", needs: ["can_access_business"], routes: ["Businesses", "BusinessDetails"] },
+  BRANCHES,
+  STAFF,
+];
+const ALL_REPORTS = [
+  { to: "/business-earnings", label: "mg_earnings", needs: [], routes: ["BusinessEarnings"] },
+  { ...ATTENDANCE_REPORT, label: "attendance_report" },
+  { ...PAYROLL_REPORT, label: "payroll_report" },
+  { to: "/business-attendance-salary", label: "mg_attendance_salary", needs: [], routes: ["BusinessAttendanceSalary"] },
+  { to: "/rewards", label: "sa_rewards", needs: [], routes: ["Rewards"] },
+];
 const ALL_CUSTOMERS = [
-  { to: "/customers", label: "customers", needs: [], routes: ["Customers"] },
+  { to: "/customers", label: "customers", needs: [], routes: ["Customers", "CustomerDetails"] },
   { to: "/customer-visits", label: "cr_customer_visits", needs: [], routes: ["CustomerVisits"] },
   { to: "/pending-customers", label: "cr_pending_customers", needs: [], routes: ["PendingCustomers"] },
   { to: "/pending-customer-visits", label: "cr_pending_customer_visits", needs: [], routes: ["PendingCustomerVisits"] },
+  { to: "/customer-tiers", label: "sa_customer_tiers", needs: [], routes: ["CustomerTiers"] },
 ];
 const SETTINGS = [
   { to: "/services", label: "services", needs: ["can_access_service"], routes: ["Services"] },
@@ -31,6 +45,7 @@ const SETTINGS = [
   { to: "/roles", label: "roles", needs: ["can_access_role_navigation"], routes: ["Roles", "RolePermissions"] },
   { to: "/permissions", label: "permissions", needs: ["can_access_permissions_navigation"], routes: ["Permissions"] },
 ];
+const APP_UPDATES = { to: "/app-updates", label: "sa_app_updates", needs: [], routes: ["AppUpdates"] };
 
 // The QR scans: first in the menu and the large buttons on the dashboards.
 export const SCAN_PAGES = [
@@ -76,9 +91,12 @@ const entriesFor = () => {
   if (useAuthStore().isSuperAdmin) {
     return [
       DASHBOARD,
+      { key: "businesses", icon: "building", items: ALL_BUSINESSES },
       { key: "customers", icon: "customers", items: ALL_CUSTOMERS },
-      BRANCHES, STAFF, ATTENDANCE_REPORT, PAYROLL_REPORT, COUPONS, ...REST,
-      settings(SETTINGS),
+      { key: "reports", icon: "payroll", items: ALL_REPORTS },
+      COUPONS,
+      ...REST,
+      settings([APP_UPDATES, ...SETTINGS]),
     ];
   }
   if (usesStaffDashboard()) {

@@ -193,6 +193,50 @@ const routes = [
              component: () => import("../views/dashboard/PendingCustomerVisitsView.vue"),
              meta: { requiresAuth: true, superAdmin: true },
           },
+          {
+             path: "/businesses/:id(\\d+)",
+             name: "BusinessDetails",
+             component: () => import("../views/dashboard/admin/BusinessDetailsView.vue"),
+             props: true,
+             meta: { requiresAuth: true, superAdmin: true },
+          },
+          {
+             path: "/customers/:id(\\d+)",
+             name: "CustomerDetails",
+             component: () => import("../views/dashboard/admin/CustomerDetailsView.vue"),
+             props: true,
+             meta: { requiresAuth: true, superAdmin: true },
+          },
+          {
+             path: "/customer-tiers",
+             name: "CustomerTiers",
+             component: () => import("../views/dashboard/admin/CustomerTiersView.vue"),
+             meta: { requiresAuth: true, superAdmin: true },
+          },
+          {
+             path: "/business-earnings",
+             name: "BusinessEarnings",
+             component: () => import("../views/dashboard/admin/BusinessEarningsView.vue"),
+             meta: { requiresAuth: true, superAdmin: true },
+          },
+          {
+             path: "/business-attendance-salary",
+             name: "BusinessAttendanceSalary",
+             component: () => import("../views/dashboard/manage/AttendanceSalaryReportView.vue"),
+             meta: { requiresAuth: true, superAdmin: true },
+          },
+          {
+             path: "/rewards",
+             name: "Rewards",
+             component: () => import("../views/dashboard/admin/RewardsView.vue"),
+             meta: { requiresAuth: true, superAdmin: true },
+          },
+          {
+             path: "/app-updates",
+             name: "AppUpdates",
+             component: () => import("../views/dashboard/admin/AppUpdatesView.vue"),
+             meta: { requiresAuth: true, superAdmin: true },
+          },
           // Owners and branch managers: the selected business.
           {
              path: "/staff-attendance",

@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { RouterLink } from 'vue-router';
 import CustomerReport from '../../components/customers/CustomerReport.vue';
 import ReportCell from '../../components/customers/ReportCell.vue';
 import StatusPill from '../../components/customers/StatusPill.vue';
@@ -27,7 +28,9 @@ const headers = computed(() => [
     <CustomerReport :title="$t('customers')" :subtitle="$t('cr_customers_subtitle')" :headers="headers"
         :fetch-rows="getCustomers" :search-placeholder="$t('cr_search_customer')">
         <template #item-full_name="item">
-            <ReportCell :primary="item.full_name" :secondary="item.email" />
+            <RouterLink :to="`/customers/${item.customer_id}`">
+                <ReportCell :primary="item.full_name || `#${item.customer_id}`" :secondary="item.email" />
+            </RouterLink>
         </template>
         <template #item-mobile_number="item">{{ item.mobile_number || '—' }}</template>
         <template #item-businesses="item">
