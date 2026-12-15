@@ -87,11 +87,14 @@ const BUSINESS_SETTINGS = [
   { to: "/tax-settings", label: "mg_tax_settings", needs: ["can_access_tax_settings"], routes: ["TaxSettings"] },
 ];
 
+// A choice of the user's own browser, so in every settings menu.
+const DESKTOP_NOTIFICATIONS = { to: "/desktop-notifications", label: "dn_desktop_notifications", needs: [], routes: ["DesktopNotifications"] };
+
 const allowed = (item) => item.needs.every((permission) => hasPermission(permission)) && (item.when?.() ?? true);
 const settings = (items) => ({
   key: "settings",
   icon: "settings",
-  items: hasPermission("can_access_settings_nav") ? items : [],
+  items: [...(hasPermission("can_access_settings_nav") ? items : []), DESKTOP_NOTIFICATIONS],
 });
 
 const entriesFor = () => {

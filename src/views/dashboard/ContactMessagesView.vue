@@ -3,15 +3,18 @@ import Vue3EasyDataTable from 'vue3-easy-data-table';
 import 'vue3-easy-data-table/dist/style.css';
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRoute, useRouter } from 'vue-router';
 import ReportCell from '../../components/customers/ReportCell.vue';
 import ContactMessageDrawer from '../../components/communication/ContactMessageDrawer.vue';
-import { CONTACT_STATUSES, CONTACT_TOPICS, getContactMessages } from '../../services/contactMessageService';
+import { CONTACT_STATUSES, CONTACT_TOPICS, getContactMessage, getContactMessages } from '../../services/contactMessageService';
 import { contactStatusTone } from '../../helpers/contactMessages';
 import { formatDate, formatTime } from '../../helpers/activityLog';
 import { handleApiError } from '../../helpers/handleApiError';
 import { showErrorAlert } from '../../helpers/swal';
 
 const { t, locale } = useI18n();
+const route = useRoute();
+const router = useRouter();
 
 const emptyFilters = { search: '', topic: '', status: '', from: '', to: '' };
 
@@ -85,7 +88,30 @@ watch(() => filters.search, () => {
     searchTimer = setTimeout(applyFilters, 400);
 });
 
-onMounted(loadRows);
+// `?message=` (a desktop notification) opens that message.
+const openFromQuery = async () => {
+    const id = Number(route.query.message);
+    if (!id || selected.value?.id === id) return;
+    try {
+        selected.value = (await getContactMessage(id)).data.data;
+    } catch (error) {
+        showErrorAlert(handleApiError(error, t));
+    }
+};
+
+const closeDrawer = () => {
+    selected.value = null;
+    if (!route.query.message) return;
+    const { message, ...query } = route.query;
+    router.replace({ query });
+};
+
+watch(() => route.query.message, openFromQuery);
+
+onMounted(() => {
+    loadRows();
+    openFromQuery();
+});
 onBeforeUnmount(() => {
     latestRequest++;
     clearTimeout(searchTimer);
@@ -168,7 +194,7 @@ onBeforeUnmount(() => {
             </Vue3EasyDataTable>
         </div>
 
-        <ContactMessageDrawer v-if="selected" :message="selected" @close="selected = null" @updated="onUpdated" />
+        <ContactMessageDrawer v-if="selected" :message="selected" @close="closeDrawer" @updated="onUpdated" />
     </div>
 </template>
 

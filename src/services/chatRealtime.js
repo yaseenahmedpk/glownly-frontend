@@ -22,6 +22,16 @@ export const CHAT_EVENTS = Object.freeze({
   MESSAGE_DELETED: '.message.deleted',
 })
 
+/**
+ * `ChatMessageNotificationEvent`: the same message, sent on each receiver's own
+ * `private-user.{id}` channel (participants and support agents), so a page
+ * that watches no conversation still hears about it.
+ * Payload: conversation_id, conversation_type, message_id, sender_id, sender_name, message.
+ */
+export const CHAT_NOTIFICATION_EVENT = '.chat.message.notification'
+
+export const userChannel = (userId) => `user.${userId}`
+
 /** Echo adds the `private-` prefix itself. */
 export const conversationChannel = (conversationId) =>
   `conversation.${conversationId}`

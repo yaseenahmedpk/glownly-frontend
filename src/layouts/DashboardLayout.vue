@@ -11,12 +11,14 @@ import Topbar from '../components/Topbar.vue';
 import Footer from '../components/Footer.vue';
 import { useUiStore } from '../stores/ui'
 import ToastContainer from '../components/common/ToastContainer.vue';
+import DesktopNotifications from '../components/common/DesktopNotifications.vue';
 
 const ui = useUiStore()
 </script>
 
 <template>
     <div class="rm-shell" :class="{ 'is-toggled': ui.sidebarOpen }">
+        <DesktopNotifications />
         <Sidebar />
         <div class="rm-backdrop" @click="ui.closeSidebar()"></div>
 

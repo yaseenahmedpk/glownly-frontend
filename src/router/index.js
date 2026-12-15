@@ -94,6 +94,13 @@ const routes = [
           name: "SystemNotifications",
           component: () => import("../views/dashboard/SystemNotificationsView.vue"),
         },
+        {
+          // Everyone: a choice of the user's own browser.
+          path: "/desktop-notifications",
+          name: "DesktopNotifications",
+          component: () => import("../views/dashboard/DesktopNotificationSettingsView.vue"),
+          meta: { requiresAuth: true },
+        },
 {
           path: "/service-categories",
           name: "ServiceCategories",

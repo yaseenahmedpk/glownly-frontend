@@ -185,6 +185,12 @@ const closeConversation = () => {
     router.replace({ query });
 };
 
+// A desktop notification opens its conversation while the inbox is already open.
+watch(() => route.query.conversation, (value) => {
+    const id = Number(value) || null;
+    if (id && id !== selectedId.value) selectedId.value = id;
+});
+
 watch(selectedId, (id) => {
     if (id) loadThread(id);
     else {
@@ -252,7 +258,7 @@ const subscribe = () => {
 const unsubscribe = () => {
     channel?.stopListening(WHATSAPP_EVENTS.MESSAGE_RECEIVED, onMessageReceived);
     channel?.stopListening(WHATSAPP_EVENTS.CONVERSATION_READ, onConversationRead);
-    getEcho()?.leave(WHATSAPP_INBOX_CHANNEL);
+    // No leave(): the desktop notifications listen on this channel too.
     connection?.unbind('connected', onConnected);
     channel = null;
     connection = null;
