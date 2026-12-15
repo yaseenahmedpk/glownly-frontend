@@ -10,9 +10,10 @@ const STAFF = { to: "/staff", label: "staff", icon: "staff", needs: ["can_access
 const ATTENDANCE_REPORT = { to: "/attendance-report", label: "attendance", icon: "clock", needs: ["can_access_reports", "can_access_attendance_report"], routes: ["AttendanceReport"] };
 const PAYROLL_REPORT = { to: "/payroll-report", label: "payroll", icon: "payroll", needs: ["can_access_reports", "can_access_staff_payroll_report"], routes: ["PayrollReport"] };
 const COUPONS = { to: "/coupons", label: "coupons", icon: "coupon", needs: ["can_access_coupons"], routes: ["Coupons", "CouponCreate", "CouponDetails", "CouponEdit"] };
+const SUPPORT_CHAT = { to: "/support-chat", label: "chat", icon: "chat", needs: ["can_access_support_chat", "can_give_support"], routes: ["SupportChat"] };
 const REST = [
   { to: "/advertisements", label: "advertisements", icon: "megaphone", needs: ["can_access_advertisement"], routes: ["Advertisements"] },
-  { to: "/support-chat", label: "chat", icon: "chat", needs: ["can_access_support_chat", "can_give_support"], routes: ["SupportChat"] },
+  SUPPORT_CHAT,
   { to: "/web-cms/blogs", label: "blogs", icon: "blog", needs: ["can_access_web_cms_navigation", "can_access_blog"], routes: ["Blogs"] },
   { to: "/activity/logs", label: "logs", icon: "activity", needs: ["can_see_activities", "can_see_system_logs"], routes: ["ActivityLogs"] },
 ];
@@ -46,6 +47,12 @@ const SETTINGS = [
   { to: "/permissions", label: "permissions", needs: ["can_access_permissions_navigation"], routes: ["Permissions"] },
 ];
 const APP_UPDATES = { to: "/app-updates", label: "sa_app_updates", needs: [], routes: ["AppUpdates"] };
+// Support chat and the WhatsApp inbox (super admins only, see the API routes).
+const COMMUNICATION = [
+  SUPPORT_CHAT,
+  { to: "/whatsapp-inbox", label: "wa_whatsapp", needs: [], routes: ["WhatsAppInbox"] },
+  { to: "/contact-messages", label: "cm_contact_messages", needs: [], routes: ["ContactMessages"] },
+];
 
 // The QR scans: first in the menu and the large buttons on the dashboards.
 export const SCAN_PAGES = [
@@ -95,7 +102,8 @@ const entriesFor = () => {
       { key: "customers", icon: "customers", items: ALL_CUSTOMERS },
       { key: "reports", icon: "payroll", items: ALL_REPORTS },
       COUPONS,
-      ...REST,
+      { key: "communication", icon: "chat", items: COMMUNICATION },
+      ...REST.filter((item) => item !== SUPPORT_CHAT),
       settings([APP_UPDATES, ...SETTINGS]),
     ];
   }

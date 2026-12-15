@@ -188,6 +188,18 @@ const routes = [
              meta: { requiresAuth: true, superAdmin: true },
           },
           {
+             path: "/contact-messages",
+             name: "ContactMessages",
+             component: () => import("../views/dashboard/ContactMessagesView.vue"),
+             meta: { requiresAuth: true, superAdmin: true },
+          },
+          {
+             path: "/whatsapp-inbox",
+             name: "WhatsAppInbox",
+             component: () => import("../views/dashboard/WhatsAppInboxView.vue"),
+             meta: { requiresAuth: true, superAdmin: true },
+          },
+          {
              path: "/pending-customer-visits",
              name: "PendingCustomerVisits",
              component: () => import("../views/dashboard/PendingCustomerVisitsView.vue"),
