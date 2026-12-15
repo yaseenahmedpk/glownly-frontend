@@ -9,3 +9,6 @@ export const getCustomerVisits = (params) => API.get(`${BASE_URL}/customer-visit
 export const getPendingCustomers = (params) => API.get(`${BASE_URL}/pending-customers`, { params });
 
 export const getPendingCustomerVisits = (params) => API.get(`${BASE_URL}/pending-customer-visits`, { params });
+
+export const getPendingVisitWhatsAppLogs = (visitId) =>
+  API.get(`${BASE_URL}/pending-customer-visits/${visitId}/whatsapp-logs`);
