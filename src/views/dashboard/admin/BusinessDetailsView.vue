@@ -2,15 +2,13 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute } from 'vue-router'
-import FactList from '../../../components/admin/FactList.vue'
+import BusinessOverview from '../../../components/admin/BusinessOverview.vue'
 import FormDialog from '../../../components/manage/FormDialog.vue'
-import StatRow from '../../../components/manage/StatRow.vue'
 import StaffPage from '../../../components/staff/StaffPage.vue'
 import StaffTable from '../../../components/staff/StaffTable.vue'
 import { useLoader } from '../../../components/staff/useLoader'
 import { getBusinessDetails, updateBusinessDetails, updateBusinessFeatures } from '../../../services/superAdminService'
 import { handleApiError } from '../../../helpers/handleApiError'
-import { formatDate } from '../../../helpers/activityLog'
 import { formatMoney } from '../../../helpers/staffSelf'
 import { useToast } from '../../../helpers/useToast'
 
@@ -30,55 +28,12 @@ const { data: business, loading, error, load } = useLoader(async () => {
     return data.data
 }, null)
 
-const subscription = computed(() => business.value.subscription)
-const day = (value) => value && formatDate(value, locale.value)
 const labelled = (prefix, values) => values.map((value) => ({ value, label: t(`${prefix}_${value}`) }))
-const labelOf = (list, value) => list.find((option) => option.value === value)?.label ?? value
 const accountTypes = computed(() => [{ value: 1, label: t('sa_independent') }, { value: 2, label: t('sa_team') }])
 const serviceTypes = computed(() => [{ value: 1, label: t('sa_physical') }, { value: 2, label: t('sa_mobile') }])
 const subscriptionStatuses = computed(() => labelled('sa_sub', SUBSCRIPTION_STATUSES))
 const paymentStatuses = computed(() => labelled('sa_pay', PAYMENT_STATUSES))
 
-const stats = computed(() => {
-    const { counts } = business.value
-    return [
-        { label: t('branches'), value: counts.branches },
-        { label: t('staff'), value: counts.staff },
-        { label: t('services'), value: counts.services },
-        { label: t('customers'), value: counts.customers },
-        { label: t('cr_visits'), value: counts.visits },
-    ]
-})
-const businessFacts = computed(() => {
-    const shop = business.value
-    return [
-        { label: t('sa_owner'), value: shop.owner?.name },
-        { label: t('email'), value: shop.owner?.email },
-        { label: t('mobile_number'), value: shop.owner?.mobile_number },
-        { label: t('sa_account_type'), value: labelOf(accountTypes.value, shop.account_type) },
-        { label: t('sa_service_type'), value: labelOf(serviceTypes.value, shop.service_type) },
-        { label: t('sa_categories'), value: shop.categories.map((category) => category.name).join(', ') },
-        { label: t('address'), value: [shop.address, shop.city, shop.state_name, shop.country_name].filter(Boolean).join(', ') },
-        { label: t('website'), value: shop.website },
-        { label: t('timezone'), value: shop.timezone_name },
-        { label: t('currency'), value: shop.currency?.currency },
-        { label: t('sa_registered_on'), value: day(shop.created_at) },
-    ]
-})
-const subscriptionFacts = computed(() => {
-    const plan = subscription.value
-    const limits = (plan.package ? ['branches', 'staff', 'services', 'customers'] : [])
-        .map((key) => ({ label: t(`sa_max_${key}`), value: plan.package[`max_${key}`] ?? t('sa_no_limit') }))
-    return [
-        { label: t('sa_package'), value: plan.package?.name },
-        { label: t('status'), value: labelOf(subscriptionStatuses.value, plan.status) },
-        { label: t('sa_payment'), value: labelOf(paymentStatuses.value, plan.payment_status) },
-        { label: t('price'), value: formatMoney(plan.amount, locale.value) },
-        { label: t('start_date'), value: day(plan.start_date) },
-        { label: t('end_date'), value: day(plan.end_date) },
-        ...limits,
-    ]
-})
 const branchHeaders = computed(() => [
     { text: t('branch'), value: 'name' },
     { text: t('city'), value: 'city' },
@@ -203,36 +158,7 @@ const onSaved = () => {
         <template #toolbar>
             <div class="sf-toolbar"><RouterLink to="/businesses">{{ $t('all_businesses') }}</RouterLink></div>
         </template>
-        <StatRow :stats="stats" />
-        <div class="sf-columns is-even">
-            <section class="db-card">
-                <div class="db-card-head">
-                    <h2>{{ $t('sa_business') }}</h2>
-                    <div class="sf-row-actions">
-                        <span class="rm-pill" :class="business.status ? 'is-success' : 'is-danger'">
-                            {{ $t(business.status ? 'active' : 'inactive') }}
-                        </span>
-                        <button type="button" class="btn btn-sm btn-outline-primary" @click="editing = 'business'">{{ $t('edit') }}</button>
-                    </div>
-                </div>
-                <FactList :facts="businessFacts" />
-            </section>
-            <section class="db-card">
-                <div class="db-card-head">
-                    <h2>{{ $t('sa_subscription') }}</h2>
-                    <button type="button" class="btn btn-sm btn-outline-primary" @click="editing = 'subscription'">
-                        {{ $t(subscription ? 'edit' : 'sa_add_subscription') }}
-                    </button>
-                </div>
-                <p v-if="!subscription" class="mb-0">{{ $t('sa_no_subscription') }}</p>
-                <template v-else>
-                    <FactList :facts="subscriptionFacts" />
-                    <div v-if="subscription.package?.features.length" class="mt-3">
-                        <span v-for="feature in subscription.package.features" :key="feature.key" class="rm-chip">{{ feature.name }}</span>
-                    </div>
-                </template>
-            </section>
-        </div>
+        <BusinessOverview :business="business" @edit="editing = $event" />
 
         <section class="db-card mt-3">
             <div class="db-card-head">
