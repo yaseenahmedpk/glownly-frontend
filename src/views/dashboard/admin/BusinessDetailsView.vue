@@ -95,11 +95,17 @@ const dialog = computed(() => {
             } : {},
         }
 })
+const MAX_QUOTA = 1000000
 const featureDraft = reactive({})
+const quotaDraft = reactive({})
 const savingFeatures = ref(false)
-watch(business, (shop) => {
-    for (const feature of shop?.features ?? []) featureDraft[feature.id] = feature.state
-}, { immediate: true })
+const resetFeatures = () => {
+    for (const feature of business.value?.features ?? []) {
+        featureDraft[feature.id] = feature.state
+        quotaDraft[feature.id] = feature.monthly_quota ?? ''
+    }
+}
+watch(business, resetFeatures, { immediate: true })
 const featureStates = computed(() => [
     { value: 'inherit', label: t('pk_state_inherit') },
     { value: 'on', label: t('pk_state_on') },
@@ -116,14 +122,26 @@ const featureEnabled = (feature) => {
     if (!feature.is_active) return false
     return state === 'inherit' ? feature.in_package : state === 'on'
 }
+const needsQuota = (feature) => feature.is_metered && featureDraft[feature.id] === 'on'
 const featureChanges = computed(() => (business.value?.features ?? [])
-    .filter((feature) => featureDraft[feature.id] !== feature.state)
-    .map((feature) => ({ feature_id: feature.id, state: featureDraft[feature.id] })))
-const resetFeatures = () => {
-    for (const feature of business.value.features) featureDraft[feature.id] = feature.state
-}
+    .filter((feature) => featureDraft[feature.id] !== feature.state
+        || (needsQuota(feature) && quotaDraft[feature.id] !== (feature.monthly_quota ?? '')))
+    .map((feature) => ({
+        feature_id: feature.id,
+        state: featureDraft[feature.id],
+        ...(needsQuota(feature) ? { monthly_quota: quotaDraft[feature.id] } : {}),
+    })))
+const quotaText = (feature) => (feature.monthly_quota == null
+    ? t('pk_quota_unlimited_short')
+    : t('pk_quota_per_month', { count: Number(feature.monthly_quota).toLocaleString(locale.value) }))
+const isQuota = (value) => Number.isInteger(value) && value >= 1 && value <= MAX_QUOTA
 const saveFeatures = async () => {
     if (!featureChanges.value.length || savingFeatures.value) return
+    const invalid = business.value.features.find((feature) => needsQuota(feature) && !isQuota(quotaDraft[feature.id]))
+    if (invalid) {
+        toast(t('pk_quota_required', { name: invalid.name, max: MAX_QUOTA.toLocaleString(locale.value) }), 'error', 5000)
+        return
+    }
     savingFeatures.value = true
     try {
         const { data } = await updateBusinessFeatures(props.id, featureChanges.value)
@@ -187,11 +205,16 @@ const onSaved = () => {
                     <select v-model="featureDraft[item.id]" class="sf-control" :aria-label="$t('pk_setting') + ': ' + item.name">
                         <option v-for="option in featureStates" :key="option.value" :value="option.value">{{ option.label }}</option>
                     </select>
+                    <label v-if="needsQuota(item)" class="sf-sub mt-2 mb-0">
+                        {{ $t('pk_quota_label') }}
+                        <input v-model.number="quotaDraft[item.id]" type="number" min="1" :max="MAX_QUOTA" step="1" class="sf-control" />
+                    </label>
                 </template>
                 <template #item-enabled="item">
                     <span class="rm-pill" :class="featureEnabled(item) ? 'is-success' : 'is-danger'">
                         {{ $t(featureEnabled(item) ? 'pk_enabled' : 'pk_disabled') }}
                     </span>
+                    <span v-if="item.is_metered && item.enabled && featureDraft[item.id] === item.state" class="sf-sub">{{ quotaText(item) }}</span>
                 </template>
             </StaffTable>
         </section>
