@@ -220,6 +220,18 @@ const routes = [
              meta: { requiresAuth: true, superAdmin: true },
           },
           {
+             path: "/packages",
+             name: "Packages",
+             component: () => import("../views/dashboard/admin/PackagesView.vue"),
+             meta: { requiresAuth: true, superAdmin: true },
+          },
+          {
+             path: "/package-features",
+             name: "PackageFeatures",
+             component: () => import("../views/dashboard/admin/PackageFeaturesView.vue"),
+             meta: { requiresAuth: true, superAdmin: true },
+          },
+          {
              path: "/customers/:id(\\d+)",
              name: "CustomerDetails",
              component: () => import("../views/dashboard/admin/CustomerDetailsView.vue"),

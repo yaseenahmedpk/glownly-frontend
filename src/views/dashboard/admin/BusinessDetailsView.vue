@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute } from 'vue-router'
 import FactList from '../../../components/admin/FactList.vue'
@@ -8,7 +8,8 @@ import StatRow from '../../../components/manage/StatRow.vue'
 import StaffPage from '../../../components/staff/StaffPage.vue'
 import StaffTable from '../../../components/staff/StaffTable.vue'
 import { useLoader } from '../../../components/staff/useLoader'
-import { getBusinessDetails, updateBusinessDetails } from '../../../services/superAdminService'
+import { getBusinessDetails, updateBusinessDetails, updateBusinessFeatures } from '../../../services/superAdminService'
+import { handleApiError } from '../../../helpers/handleApiError'
 import { formatDate } from '../../../helpers/activityLog'
 import { formatMoney } from '../../../helpers/staffSelf'
 import { useToast } from '../../../helpers/useToast'
@@ -139,6 +140,48 @@ const dialog = computed(() => {
             } : {},
         }
 })
+const featureDraft = reactive({})
+const savingFeatures = ref(false)
+watch(business, (shop) => {
+    for (const feature of shop?.features ?? []) featureDraft[feature.id] = feature.state
+}, { immediate: true })
+const featureStates = computed(() => [
+    { value: 'inherit', label: t('pk_state_inherit') },
+    { value: 'on', label: t('pk_state_on') },
+    { value: 'off', label: t('pk_state_off') },
+])
+const featureHeaders = computed(() => [
+    { text: t('pk_feature'), value: 'name' },
+    { text: t('sa_package'), value: 'in_package' },
+    { text: t('pk_setting'), value: 'state' },
+    { text: t('pk_result'), value: 'enabled' },
+])
+const featureEnabled = (feature) => {
+    const state = featureDraft[feature.id]
+    if (!feature.is_active) return false
+    return state === 'inherit' ? feature.in_package : state === 'on'
+}
+const featureChanges = computed(() => (business.value?.features ?? [])
+    .filter((feature) => featureDraft[feature.id] !== feature.state)
+    .map((feature) => ({ feature_id: feature.id, state: featureDraft[feature.id] })))
+const resetFeatures = () => {
+    for (const feature of business.value.features) featureDraft[feature.id] = feature.state
+}
+const saveFeatures = async () => {
+    if (!featureChanges.value.length || savingFeatures.value) return
+    savingFeatures.value = true
+    try {
+        const { data } = await updateBusinessFeatures(props.id, featureChanges.value)
+        business.value.features = data.data
+        resetFeatures()
+        toast(t('mg_saved'))
+    } catch (err) {
+        toast(handleApiError(err, t)[0], 'error', 5000)
+    } finally {
+        savingFeatures.value = false
+    }
+}
+
 const save = (form) => {
     const payload = { ...form }
     if (editing.value === 'business') {
@@ -190,6 +233,42 @@ const onSaved = () => {
                 </template>
             </section>
         </div>
+
+        <section class="db-card mt-3">
+            <div class="db-card-head">
+                <div>
+                    <h2>{{ $t('pk_business_features') }}</h2>
+                    <p class="sf-sub mb-0">{{ $t('pk_business_features_hint') }}</p>
+                </div>
+                <div class="sf-row-actions">
+                    <button v-if="featureChanges.length" type="button" class="btn btn-sm btn-light" :disabled="savingFeatures"
+                        @click="resetFeatures">{{ $t('cancel') }}</button>
+                    <button type="button" class="btn btn-sm btn-primary" :disabled="!featureChanges.length || savingFeatures"
+                        @click="saveFeatures">{{ $t('save') }}</button>
+                </div>
+            </div>
+            <StaffTable :headers="featureHeaders" :items="business.features" :empty-message="$t('pk_no_features')">
+                <template #item-name="item">
+                    <span class="rm-cell-main">{{ item.name }}</span>
+                    <span v-if="!item.is_active" class="sf-sub">{{ $t('pk_feature_off_everywhere') }}</span>
+                </template>
+                <template #item-in_package="item">
+                    <span class="rm-pill" :class="item.in_package ? 'is-success' : ''">
+                        {{ $t(item.in_package ? 'pk_included' : 'pk_not_included') }}
+                    </span>
+                </template>
+                <template #item-state="item">
+                    <select v-model="featureDraft[item.id]" class="sf-control" :aria-label="$t('pk_setting') + ': ' + item.name">
+                        <option v-for="option in featureStates" :key="option.value" :value="option.value">{{ option.label }}</option>
+                    </select>
+                </template>
+                <template #item-enabled="item">
+                    <span class="rm-pill" :class="featureEnabled(item) ? 'is-success' : 'is-danger'">
+                        {{ $t(featureEnabled(item) ? 'pk_enabled' : 'pk_disabled') }}
+                    </span>
+                </template>
+            </StaffTable>
+        </section>
 
         <h2 class="sf-section">{{ $t('branches') }}</h2>
         <StaffTable :headers="branchHeaders" :items="business.branches" :empty-message="$t('no_data_found')">

@@ -24,3 +24,17 @@ export const getAppVersions = () => API.get(`${BASE_URL}/app-versions`, { params
 export const saveAppVersion = (payload) => API.put(`${BASE_URL}/app-versions`, { app: APP, ...payload });
 export const getAppUpdateResponses = (params) =>
   API.get(`${BASE_URL}/app-update-responses`, { params: { app: APP, ...params } });
+
+export const getPackages = () => API.get(`${BASE_URL}/packages`);
+export const savePackage = (id, payload) =>
+  id ? API.put(`${BASE_URL}/packages/${id}`, payload) : API.post(`${BASE_URL}/packages`, payload);
+export const deletePackage = (id) => API.delete(`${BASE_URL}/packages/${id}`);
+
+export const getFeatures = () => API.get(`${BASE_URL}/features`);
+export const saveFeature = (id, payload) =>
+  id ? API.put(`${BASE_URL}/features/${id}`, payload) : API.post(`${BASE_URL}/features`, payload);
+export const deleteFeature = (id) => API.delete(`${BASE_URL}/features/${id}`);
+
+/** `features`: [{ feature_id, state: inherit | on | off, value? }] */
+export const updateBusinessFeatures = (businessId, features) =>
+  API.put(`${BASE_URL}/businesses/${businessId}/features`, { features });

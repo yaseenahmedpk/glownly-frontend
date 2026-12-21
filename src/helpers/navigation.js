@@ -23,6 +23,8 @@ const ALL_BUSINESSES = [
   { to: "/businesses", label: "businesses", needs: ["can_access_business"], routes: ["Businesses", "BusinessDetails"] },
   BRANCHES,
   STAFF,
+  { to: "/packages", label: "pk_packages", needs: [], routes: ["Packages"] },
+  { to: "/package-features", label: "pk_features", needs: [], routes: ["PackageFeatures"] },
 ];
 const ALL_REPORTS = [
   { to: "/business-earnings", label: "mg_earnings", needs: [], routes: ["BusinessEarnings"] },
