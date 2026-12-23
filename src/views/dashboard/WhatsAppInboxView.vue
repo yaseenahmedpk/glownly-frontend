@@ -5,7 +5,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { useAuthStore } from '../../stores/authStore';
 import { getEcho, initEcho } from '../../services/echo';
 import {
-    WHATSAPP_EVENTS, WHATSAPP_INBOX_CHANNEL, getWhatsAppConversations, getWhatsAppMessages,
+    WHATSAPP_EVENTS, WHATSAPP_INBOX_CHANNEL, getWhatsAppConversations, getWhatsAppMessageMedia, getWhatsAppMessages,
     markWhatsAppConversationRead,
 } from '../../services/whatsAppInboxService';
 
@@ -273,12 +273,14 @@ onMounted(() => {
     loadConversations();
     if (selectedId.value) loadThread(selectedId.value);
     document.addEventListener('visibilitychange', onVisibilityChange);
+    document.addEventListener('keydown', onKeydown);
 });
 
 onBeforeUnmount(() => {
     clearTimeout(searchTimer);
     unsubscribe();
     document.removeEventListener('visibilitychange', onVisibilityChange);
+    document.removeEventListener('keydown', onKeydown);
 });
 
 // ── Display helpers ──────────────────────────────────────────────────────
@@ -336,6 +338,82 @@ const typeLabel = (message) => {
     if (message.type === 'document' && message.media?.filename) return `${t('wa_type_document')}: ${message.media.filename}`;
     return KNOWN_TYPES.includes(message.type) ? t(`wa_type_${message.type}`) : t('wa_type_unsupported');
 };
+
+// ── Attachments ──────────────────────────────────────────────────────────
+// Loaded through the API as blobs (the endpoint needs the bearer token) and
+// kept as object URLs for the life of the page. Photos and stickers load by
+// themselves, a few at a time; videos, audio and documents on a click.
+const AUTO_MEDIA_TYPES = ['image', 'sticker'];
+const MEDIA_CONCURRENCY = 3;
+const media = ref({});
+const mediaQueue = [];
+let mediaActive = 0;
+const lightbox = ref(null);
+
+const hasMedia = (message) => message.has_media ?? Boolean(message.media?.id);
+
+const pumpMedia = () => {
+    while (mediaActive < MEDIA_CONCURRENCY && mediaQueue.length) {
+        const { id, resolve } = mediaQueue.shift();
+        mediaActive += 1;
+        getWhatsAppMessageMedia(id)
+            .then(({ data }) => {
+                media.value[id] = { status: 'ready', url: URL.createObjectURL(data) };
+            })
+            .catch(() => {
+                media.value[id] = { status: 'error' };
+            })
+            .finally(() => {
+                mediaActive -= 1;
+                resolve();
+                pumpMedia();
+            });
+    }
+};
+
+const loadMedia = (message) => {
+    const state = media.value[message.id];
+    if (state && state.status !== 'error') return Promise.resolve();
+    media.value[message.id] = { status: 'loading' };
+    return new Promise((resolve) => {
+        mediaQueue.push({ id: message.id, resolve });
+        pumpMedia();
+    });
+};
+
+// A copy so a pushed (live) message triggers it too.
+watch(() => messages.value.slice(), (list) => {
+    list.filter((message) => AUTO_MEDIA_TYPES.includes(message.type) && hasMedia(message) && !media.value[message.id])
+        .forEach(loadMedia);
+});
+
+const downloadDocument = async (message) => {
+    await loadMedia(message);
+    const state = media.value[message.id];
+    if (state?.status !== 'ready') return;
+    const link = document.createElement('a');
+    link.href = state.url;
+    link.download = message.media?.filename || `whatsapp-${message.id}`;
+    link.click();
+};
+
+const openLightbox = (message) => {
+    const state = media.value[message.id];
+    if (state?.status === 'ready') lightbox.value = { url: state.url, caption: message.body };
+};
+
+const onKeydown = (event) => {
+    if (event.key === 'Escape') lightbox.value = null;
+};
+
+// The photo itself says what it is: no "Photo" label once it is on screen.
+const showTypeLabel = (message) =>
+    typeLabel(message) && !(AUTO_MEDIA_TYPES.includes(message.type) && media.value[message.id]?.status === 'ready');
+
+onBeforeUnmount(() => {
+    mediaQueue.length = 0;
+    Object.values(media.value).forEach((state) => state.url && URL.revokeObjectURL(state.url));
+});
 
 const previewText = (conversation) => {
     if (conversation.last_message_preview) return conversation.last_message_preview;
@@ -435,8 +513,42 @@ const previewText = (conversation) => {
                             </div>
                             <template v-for="row in timeline" :key="row.key">
                                 <div v-if="row.day" class="day"><span>{{ row.day }}</span></div>
-                                <div v-else class="bubble">
-                                    <span v-if="typeLabel(row.message)" class="type">{{ typeLabel(row.message) }}</span>
+                                <div v-else class="bubble" :class="{ 'has-media': hasMedia(row.message) }">
+                                    <span v-if="showTypeLabel(row.message)" class="type">{{ typeLabel(row.message) }}</span>
+
+                                    <!-- Attachment -->
+                                    <div v-if="hasMedia(row.message)" class="media">
+                                        <template v-if="media[row.message.id]?.status === 'ready'">
+                                            <button v-if="row.message.type === 'image' || row.message.type === 'sticker'" type="button"
+                                                class="media-image" :class="{ 'is-sticker': row.message.type === 'sticker' }"
+                                                :aria-label="$t('wa_media_view')" @click="openLightbox(row.message)">
+                                                <img :src="media[row.message.id].url" :alt="row.message.body || typeLabel(row.message)" loading="lazy" />
+                                            </button>
+                                            <video v-else-if="row.message.type === 'video'" :src="media[row.message.id].url" controls
+                                                preload="metadata" class="media-video"></video>
+                                            <audio v-else-if="row.message.type === 'audio'" :src="media[row.message.id].url" controls
+                                                class="media-audio"></audio>
+                                            <button v-else type="button" class="media-action" @click="downloadDocument(row.message)">
+                                                {{ $t('wa_media_download') }}
+                                            </button>
+                                        </template>
+                                        <div v-else-if="media[row.message.id]?.status === 'loading'" class="media-placeholder">
+                                            <span class="spinner-border spinner-border-sm" role="status"
+                                                :aria-label="$t('wa_media_loading')"></span>
+                                        </div>
+                                        <div v-else-if="media[row.message.id]?.status === 'error'" class="media-placeholder is-error">
+                                            <span>{{ $t('wa_media_unavailable') }}</span>
+                                            <button type="button" class="media-action" @click="loadMedia(row.message)">{{ $t('retry') }}</button>
+                                        </div>
+                                        <button v-else-if="row.message.type === 'document'" type="button" class="media-action"
+                                            @click="downloadDocument(row.message)">
+                                            {{ $t('wa_media_download') }}
+                                        </button>
+                                        <button v-else type="button" class="media-action" @click="loadMedia(row.message)">
+                                            {{ $t('wa_media_load') }}
+                                        </button>
+                                    </div>
+
                                     <!-- Plain text only: message bodies come from the public. -->
                                     <p v-if="row.message.body" class="body">{{ row.message.body }}</p>
                                     <time class="time">{{ messageTime(row.message) }}</time>
@@ -448,6 +560,13 @@ const previewText = (conversation) => {
                     <footer class="thread-foot">{{ $t('wa_read_only_notice') }}</footer>
                 </template>
             </section>
+        </div>
+
+        <!-- Full-size photo -->
+        <div v-if="lightbox" class="lightbox" role="dialog" aria-modal="true" @click.self="lightbox = null">
+            <button type="button" class="lightbox-close" :aria-label="$t('wa_media_close')" @click="lightbox = null">×</button>
+            <img :src="lightbox.url" :alt="lightbox.caption || ''" />
+            <p v-if="lightbox.caption" class="lightbox-caption">{{ lightbox.caption }}</p>
         </div>
     </div>
 </template>
@@ -710,6 +829,137 @@ const previewText = (conversation) => {
     margin-top: 2px;
     font-size: 11px;
     text-align: right;
+}
+
+.bubble.has-media {
+    padding: 4px 4px 4px;
+}
+
+.bubble.has-media .type,
+.bubble.has-media .body,
+.bubble.has-media .time {
+    padding: 0 6px;
+}
+
+.media {
+    margin-bottom: 4px;
+}
+
+.media-image {
+    display: block;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #f0f2f5;
+    cursor: zoom-in;
+}
+
+.media-image img {
+    display: block;
+    max-width: min(320px, 100%);
+    max-height: 340px;
+    object-fit: cover;
+}
+
+.media-image.is-sticker {
+    background: transparent;
+}
+
+.media-image.is-sticker img {
+    max-width: 160px;
+    max-height: 160px;
+}
+
+.media-video {
+    display: block;
+    max-width: min(320px, 100%);
+    max-height: 340px;
+    border-radius: 8px;
+    background: #000;
+}
+
+.media-audio {
+    display: block;
+    width: 260px;
+    max-width: 100%;
+}
+
+.media-placeholder {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    width: 240px;
+    max-width: 100%;
+    height: 160px;
+    border-radius: 8px;
+    background: #f0f2f5;
+    color: var(--rm-muted, #665e70);
+    font-size: 13px;
+}
+
+.media-placeholder.is-error {
+    height: auto;
+    padding: 16px;
+}
+
+.media-action {
+    margin: 2px 6px;
+    padding: 4px 12px;
+    border: 1px solid #d0d5dd;
+    border-radius: 16px;
+    background: #fff;
+    color: #128c7e;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.media-action:hover {
+    background: #f0f2f5;
+}
+
+.lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    padding: 48px 24px 24px;
+    background: rgba(11, 20, 26, 0.92);
+}
+
+.lightbox img {
+    max-width: 100%;
+    max-height: calc(100vh - 140px);
+    object-fit: contain;
+    border-radius: 4px;
+}
+
+.lightbox-caption {
+    max-width: 720px;
+    margin: 0;
+    color: #e9edef;
+    font-size: 14px;
+    text-align: center;
+    white-space: pre-wrap;
+}
+
+.lightbox-close {
+    position: absolute;
+    top: 12px;
+    right: 20px;
+    border: 0;
+    background: transparent;
+    color: #fff;
+    font-size: 34px;
+    line-height: 1;
+    cursor: pointer;
 }
 
 .thread-foot {
