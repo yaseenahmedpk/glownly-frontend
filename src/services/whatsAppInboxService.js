@@ -17,5 +17,10 @@ export const getWhatsAppConversations = (params) => API.get(`${BASE_URL}/convers
 export const getWhatsAppMessages = (conversationId, params) =>
   API.get(`${BASE_URL}/conversations/${conversationId}/messages`, { params });
 
+// The attachment (photo, video, voice note, document, sticker) as a Blob: an
+// <img src> cannot send the bearer token, so the view makes an object URL.
+export const getWhatsAppMessageMedia = (messageId) =>
+  API.get(`${BASE_URL}/messages/${messageId}/media`, { responseType: "blob" });
+
 export const markWhatsAppConversationRead = (conversationId) =>
   API.post(`${BASE_URL}/conversations/${conversationId}/read`);
