@@ -120,9 +120,9 @@ const logout = async () => {
                 <img :src="logo" alt="Remaken" class="su-logo" />
                 <div class="ob-actions">
                     <div class="su-switch" role="group" :aria-label="$t('language')">
-                        <button v-for="code in ['ms', 'en']" :key="code" type="button"
+                        <button v-for="code in ['ms', 'en', 'zh']" :key="code" type="button"
                             :aria-pressed="languageStore.locale === code" @click="languageStore.setLanguage(code)">
-                            {{ code === 'ms' ? 'BM' : 'EN' }}
+                            {{ { ms: 'BM', en: 'EN', zh: '中文' }[code] }}
                         </button>
                     </div>
                     <button type="button" class="su-link" :disabled="leaving" @click="logout">

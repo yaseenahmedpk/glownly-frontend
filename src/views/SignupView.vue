@@ -206,9 +206,9 @@ const submitBusiness = async (form) => {
             <header class="su-header">
                 <img :src="logo" alt="Remaken" class="su-logo" />
                 <div v-if="step !== 'language'" class="su-switch" role="group" :aria-label="$t('language')">
-                    <button v-for="code in ['ms', 'en']" :key="code" type="button"
+                    <button v-for="code in ['ms', 'en', 'zh']" :key="code" type="button"
                         :aria-pressed="languageStore.locale === code" @click="languageStore.setLanguage(code)">
-                        {{ code === 'ms' ? 'BM' : 'EN' }}
+                        {{ { ms: 'BM', en: 'EN', zh: '中文' }[code] }}
                     </button>
                 </div>
             </header>

@@ -23,11 +23,15 @@ const modalObject = ref(null);
 const LANGUAGES = [
     { code: 'en', label: 'english', required: true },
     { code: 'ms', label: 'bahasa_melayu', required: false },
+    // The customer app also ships these: each user gets the push in their app
+    // language, falling back to English (backend SUPPORTED_LOCALES).
+    { code: 'zh', label: 'language_chinese', required: false },
+    { code: 'ta', label: 'language_tamil', required: false },
+    { code: 'bn', label: 'language_bangla', required: false },
 ];
-const emptyTranslations = () => ({
-    en: { title: '', message: '' },
-    ms: { title: '', message: '' },
-});
+const emptyTranslations = () => Object.fromEntries(
+    LANGUAGES.map(({ code }) => [code, { title: '', message: '' }])
+);
 const translations = reactive(emptyTranslations());
 const activeLanguage = ref('en');
 const currentLanguage = computed(() => LANGUAGES.find((language) => language.code === activeLanguage.value) ?? LANGUAGES[0]);
@@ -264,21 +268,30 @@ const goToNotifications = () => {
                         </span>
                     </div>
 
-                    <ul class="nav nav-tabs mb-3">
-                        <li class="nav-item" v-for="language in LANGUAGES" :key="language.code">
-                            <button type="button" class="nav-link" :class="{ active: activeLanguage === language.code }"
-                                @click="selectLanguage(language.code)">
-                                {{ $t(language.label) }}
-                                <span v-if="language.required" class="text-danger">*</span>
-                                <span v-else-if="hasContent(language.code)" class="badge bg-success ms-1">✓</span>
-                            </button>
-                        </li>
-                    </ul>
+                    <label class="form-label">{{ $t('languages') }}</label>
+                    <div class="notif-lang-tabs mb-3" role="tablist">
+                        <button v-for="language in LANGUAGES" :key="language.code" type="button" role="tab"
+                            class="notif-lang-tabs__item"
+                            :class="{ 'is-active': activeLanguage === language.code }"
+                            :aria-selected="activeLanguage === language.code"
+                            :title="$t(language.label)"
+                            @click="selectLanguage(language.code)">
+                            <span class="notif-lang-tabs__dot"
+                                :class="{ 'is-filled': hasContent(language.code), 'is-error': language.required && (errors.title || errors.message) }"></span>
+                            <span class="notif-lang-tabs__label">{{ $t(language.label) }}</span>
+                            <span v-if="language.required" class="text-danger">*</span>
+                        </button>
+                    </div>
 
                     <div :key="currentLanguage.code">
-                        <p v-if="!currentLanguage.required" class="text-muted small mb-2">
-                            {{ $t('notification_translation_fallback_hint') }}
-                        </p>
+                        <div v-if="!currentLanguage.required" class="lang-hint mb-3">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24"
+                                stroke-width="1.8" stroke="currentColor" class="flex-shrink-0">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z" />
+                            </svg>
+                            <span>{{ $t('notification_translation_fallback_hint') }}</span>
+                        </div>
                         <div class="mb-3">
                             <label class="form-label">
                                 {{ $t('title') }} ({{ currentLanguage.code.toUpperCase() }})
@@ -327,3 +340,79 @@ const goToNotifications = () => {
         </div>
     </div>
 </template>
+
+<style scoped>
+.notif-lang-tabs {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    background: #f1f1f6;
+    border-radius: 10px;
+}
+
+.notif-lang-tabs__item {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 8px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: #6c757d;
+    font-size: 0.875rem;
+    font-weight: 500;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.notif-lang-tabs__item:hover {
+    color: #212529;
+}
+
+.notif-lang-tabs__item.is-active {
+    background: #fff;
+    color: var(--bs-primary, #7a5cc0);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+.notif-lang-tabs__label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.notif-lang-tabs__dot {
+    flex-shrink: 0;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #c9cbd3;
+}
+
+.notif-lang-tabs__dot.is-filled {
+    background: #22a06b;
+}
+
+.notif-lang-tabs__dot.is-error {
+    background: #dc3545;
+}
+
+.lang-hint {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: #f6f4fc;
+    color: #5f6470;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+}
+
+.lang-hint svg {
+    margin-top: 1px;
+    color: var(--bs-primary, #7a5cc0);
+}
+</style>

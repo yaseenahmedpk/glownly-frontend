@@ -5,6 +5,7 @@ import { storeToRefs } from 'pinia'
 import AppIcon from './common/AppIcon.vue'
 import malFlag from '../assets/images/mal-flag.png'
 import usaFlag from '../assets/images/usaFlag.png'
+import zhBadge from '../assets/images/zh-badge.svg'
 import { useUiStore } from '../stores/ui'
 import { useAuthStore } from '../stores/authStore'
 import { useLanguageStore } from '../stores/languageStore'
@@ -14,6 +15,7 @@ import { getNotifications, markAsRead, markAllAsRead } from '../services/notific
 const LANGUAGES = [
     { code: 'en', short: 'EN', name: 'English', flag: usaFlag },
     { code: 'ms', short: 'BM', name: 'Bahasa Melayu', flag: malFlag },
+    { code: 'zh', short: '中文', name: '中文', flag: zhBadge },
 ]
 
 const ui = useUiStore()

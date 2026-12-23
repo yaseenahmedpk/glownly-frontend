@@ -11,7 +11,7 @@ The project uses [Kilo](https://kilo.ai/) as its AI-powered software engineering
 1. **Context Awareness**: Always inspect related services, stores, and i18n files before making changes.
 2. **Conventions**: Follow existing Vue 3 Composition API patterns. Use `ref`/`computed`/`onMounted` and Pinia stores.
 3. **Validation**: Prefer `npm run build` to verify changes; do not rely on uncommitted or cached module state during troubleshooting.
-4. **Localization**: Add keys to both `src/locales/en.json` and `src/locales/ms.json` before using `$t()` in templates.
+4. **Localization**: The admin interface ships **English, Malay and Simplified Chinese** — add every key to `src/locales/en.json`, `src/locales/ms.json` **and** `src/locales/zh.json` before using `$t()` in templates (vue-i18n falls back to English for a missing key). The language switchers (`LanguageChanger`, `SidebarAccount`, the BM/EN/中文 toggles on Login/Signup/Onboarding, `signup/LanguageStep`) list those three. **System notifications** are written in all five customer-app languages — `en` (required), `ms`, `zh`, `ta`, `bn` (`LANGUAGES` in `SystemNotificationsView.vue`, matching the backend's `NotificationTranslationService::SUPPORTED_LOCALES`); Tamil and Bangla are notification languages only, not interface languages.
 5. **API Services**: Place endpoints in `src/services/*Service.js` files and call them from views; never call `axios` directly from a view.
 6. **Broadcasting**: Use the shared Echo instance from `src/services/echo.js`; clean up listeners in `onUnmounted`.
 7. **No Console Logs**: Remove debug `console.log` statements before completing a task.

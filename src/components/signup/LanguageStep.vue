@@ -5,6 +5,7 @@ const emit = defineEmits(['select'])
 const languages = [
     { code: 'ms', name: 'Bahasa Melayu', hint: 'Teruskan dalam Bahasa Melayu', short: 'BM' },
     { code: 'en', name: 'English', hint: 'Continue in English', short: 'EN' },
+    { code: 'zh', name: '中文', hint: '继续使用中文', short: '中' },
 ]
 </script>
 
@@ -13,6 +14,7 @@ const languages = [
         <!-- Both languages on purpose: nothing has been chosen yet. -->
         <h1 class="su-title" lang="ms">Pilih bahasa anda</h1>
         <p class="su-subtitle" lang="en">Choose your language</p>
+        <p class="su-subtitle" lang="zh">选择您的语言</p>
 
         <div class="su-languages">
             <button v-for="language in languages" :key="language.code" type="button" class="su-language"
