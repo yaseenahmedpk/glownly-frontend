@@ -5,6 +5,7 @@ const TONES = {
   read: "is-success",
   in_progress: "is-warning",
   queued: "is-warning",
+  sending: "is-warning",
   pending: "is-warning",
   cancelled: "is-danger",
   deleted: "is-danger",
