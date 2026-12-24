@@ -24,8 +24,8 @@ const allow = async () => {
     if (permission === 'granted') toast(t('dn_enabled_toast'))
 }
 
-const sendTest = () => {
-    const shown = desktop.notify('system', { title: t('dn_test_title'), body: t('dn_test_body'), tag: 'desktop-test', force: true })
+const sendTest = async () => {
+    const shown = await desktop.notify('system', { title: t('dn_test_title'), body: t('dn_test_body'), tag: 'desktop-test', force: true })
     if (!shown) toast(t('dn_test_failed'), 'error')
 }
 

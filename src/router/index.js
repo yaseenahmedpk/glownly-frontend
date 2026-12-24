@@ -177,6 +177,13 @@ const routes = [
              meta: { requiresAuth: true, permissions: ["can_see_activities", "can_see_system_logs"] },
           },
           {
+             // The backend's Laravel log (exceptions): super admins only, as on the API.
+             path: "/system-logs",
+             name: "SystemLogs",
+             component: () => import("../views/dashboard/SystemLogsView.vue"),
+             meta: { requiresAuth: true, superAdmin: true },
+          },
+          {
              path: "/customers",
              name: "Customers",
              component: () => import("../views/dashboard/CustomersView.vue"),
