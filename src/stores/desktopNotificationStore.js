@@ -41,6 +41,26 @@ const readPreferences = () => {
   }
 };
 
+/**
+ * The service worker that shows notifications (public/sw.js). Android Chrome
+ * refuses `new Notification()` and only shows them through a service worker.
+ * Resolves to null where service workers are not available.
+ */
+let workerPromise = null;
+const notificationWorker = () => {
+  if (!("serviceWorker" in navigator)) return Promise.resolve(null);
+  if (!workerPromise) {
+    navigator.serviceWorker.addEventListener("message", (event) => {
+      if (event.data?.type === "desktop-notification-click" && event.data.path) router.push(event.data.path);
+    });
+    workerPromise = navigator.serviceWorker
+      .register("/sw.js")
+      .then(() => navigator.serviceWorker.ready)
+      .catch(() => null);
+  }
+  return workerPromise;
+};
+
 // The page the user is reading already shows what the notification is about.
 const isLookingAt = (to) =>
   document.visibilityState === "visible" && document.hasFocus() && router.currentRoute.value.path === router.resolve(to).path;
@@ -78,6 +98,7 @@ export const useDesktopNotificationStore = defineStore("desktopNotifications", {
     /** The user may change the permission in the browser's site settings at any time. */
     async watchPermission() {
       this.permission = currentPermission();
+      if (supported()) notificationWorker();
       if (!supported() || !navigator.permissions?.query) return;
       try {
         const status = await navigator.permissions.query({ name: "notifications" });
@@ -103,26 +124,39 @@ export const useDesktopNotificationStore = defineStore("desktopNotifications", {
      * Shows a notification of a category the user switched on. `to` is the page
      * a click opens; nothing is shown while the user is reading that page.
      * `tag` replaces an older notification about the same thing.
+     * Resolves to whether the browser accepted the notification.
      */
-    notify(category, { title, body = "", tag, to, force = false }) {
-      if (!this.active || (!force && !this.categories[category])) return null;
-      if (!force && to && isLookingAt(to)) return null;
+    async notify(category, { title, body = "", tag, to, force = false }) {
+      if (!this.active || (!force && !this.categories[category])) return false;
+      if (!force && to && isLookingAt(to)) return false;
+
+      const options = {
+        body: body.length > 180 ? `${body.slice(0, 177)}…` : body,
+        tag: tag || undefined,
+        icon: "/favicon.png",
+        data: { path: to ? router.resolve(to).fullPath : null },
+      };
+
+      const worker = await notificationWorker();
+      if (worker) {
+        try {
+          await worker.showNotification(title, options);
+          return true;
+        } catch {
+          // Fall back to a page notification below.
+        }
+      }
 
       try {
-        const notification = new Notification(title, {
-          body: body.length > 180 ? `${body.slice(0, 177)}…` : body,
-          tag: tag || undefined,
-          icon: "/favicon.png",
-        });
+        const notification = new Notification(title, options);
         notification.onclick = () => {
           window.focus();
           if (to) router.push(to);
           notification.close();
         };
-        return notification;
+        return true;
       } catch {
-        // Some browsers (Android Chrome) only show notifications from a service worker.
-        return null;
+        return false;
       }
     },
   },
