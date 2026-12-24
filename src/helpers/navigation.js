@@ -11,11 +11,15 @@ const ATTENDANCE_REPORT = { to: "/attendance-report", label: "attendance", icon:
 const PAYROLL_REPORT = { to: "/payroll-report", label: "payroll", icon: "payroll", needs: ["can_access_reports", "can_access_staff_payroll_report"], routes: ["PayrollReport"] };
 const COUPONS = { to: "/coupons", label: "coupons", icon: "coupon", needs: ["can_access_coupons"], routes: ["Coupons", "CouponCreate", "CouponDetails", "CouponEdit"] };
 const SUPPORT_CHAT = { to: "/support-chat", label: "chat", icon: "chat", needs: ["can_access_support_chat", "can_give_support"], routes: ["SupportChat"] };
+// What users did (records created, changed, sign-ins).
+const ACTIVITY_LOGS = { to: "/activity/logs", label: "activity_logs", icon: "activity", needs: ["can_see_activities", "can_see_system_logs"], routes: ["ActivityLogs"] };
+// The backend's Laravel log (exceptions): super admins only.
+const SYSTEM_LOGS = { to: "/system-logs", label: "sl_system_logs", needs: [], routes: ["SystemLogs"] };
 const REST = [
   { to: "/advertisements", label: "advertisements", icon: "megaphone", needs: ["can_access_advertisement"], routes: ["Advertisements"] },
   SUPPORT_CHAT,
   { to: "/web-cms/blogs", label: "blogs", icon: "blog", needs: ["can_access_web_cms_navigation", "can_access_blog"], routes: ["Blogs"] },
-  { to: "/activity/logs", label: "logs", icon: "activity", needs: ["can_see_activities", "can_see_system_logs"], routes: ["ActivityLogs"] },
+  ACTIVITY_LOGS,
 ];
 
 // Super admin.
@@ -108,7 +112,8 @@ const entriesFor = () => {
       { key: "reports", icon: "payroll", items: ALL_REPORTS },
       COUPONS,
       { key: "communication", icon: "chat", items: COMMUNICATION },
-      ...REST.filter((item) => item !== SUPPORT_CHAT),
+      ...REST.filter((item) => item !== SUPPORT_CHAT && item !== ACTIVITY_LOGS),
+      { key: "logs", icon: "activity", items: [ACTIVITY_LOGS, SYSTEM_LOGS] },
       settings([APP_UPDATES, ...SETTINGS]),
     ];
   }
