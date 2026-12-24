@@ -136,6 +136,25 @@ const routes = [
            name: "Advertisements",
            component: () => import("../views/dashboard/AdvertisementsView.vue"),
         },
+        // WhatsApp campaigns to pending customers: super admins only, as on the API.
+        {
+           path: "/whatsapp-campaigns",
+           name: "WhatsAppCampaigns",
+           component: () => import("../views/dashboard/WhatsAppCampaignsView.vue"),
+           meta: { requiresAuth: true, superAdmin: true },
+        },
+        {
+           path: "/whatsapp-campaigns/new",
+           name: "WhatsAppCampaignCreate",
+           component: () => import("../views/dashboard/WhatsAppCampaignCreateView.vue"),
+           meta: { requiresAuth: true, superAdmin: true },
+        },
+        {
+           path: "/whatsapp-campaigns/:id(\\d+)",
+           name: "WhatsAppCampaignDetails",
+           component: () => import("../views/dashboard/WhatsAppCampaignDetailsView.vue"),
+           meta: { requiresAuth: true, superAdmin: true },
+        },
          {
             path: "/support-chat",
             name: "SupportChat",

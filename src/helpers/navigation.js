@@ -15,8 +15,11 @@ const SUPPORT_CHAT = { to: "/support-chat", label: "chat", icon: "chat", needs: 
 const ACTIVITY_LOGS = { to: "/activity/logs", label: "activity_logs", icon: "activity", needs: ["can_see_activities", "can_see_system_logs"], routes: ["ActivityLogs"] };
 // The backend's Laravel log (exceptions): super admins only.
 const SYSTEM_LOGS = { to: "/system-logs", label: "sl_system_logs", needs: [], routes: ["SystemLogs"] };
+const ADVERTISEMENTS = { to: "/advertisements", label: "advertisements", icon: "megaphone", needs: ["can_access_advertisement"], routes: ["Advertisements"] };
+// WhatsApp messages to pending customers: super admins only.
+const WHATSAPP_CAMPAIGNS = { to: "/whatsapp-campaigns", label: "wc_whatsapp_campaigns", needs: [], routes: ["WhatsAppCampaigns", "WhatsAppCampaignCreate", "WhatsAppCampaignDetails"] };
 const REST = [
-  { to: "/advertisements", label: "advertisements", icon: "megaphone", needs: ["can_access_advertisement"], routes: ["Advertisements"] },
+  ADVERTISEMENTS,
   SUPPORT_CHAT,
   { to: "/web-cms/blogs", label: "blogs", icon: "blog", needs: ["can_access_web_cms_navigation", "can_access_blog"], routes: ["Blogs"] },
   ACTIVITY_LOGS,
@@ -112,7 +115,8 @@ const entriesFor = () => {
       { key: "reports", icon: "payroll", items: ALL_REPORTS },
       COUPONS,
       { key: "communication", icon: "chat", items: COMMUNICATION },
-      ...REST.filter((item) => item !== SUPPORT_CHAT && item !== ACTIVITY_LOGS),
+      { key: "advertisements", icon: "megaphone", items: [ADVERTISEMENTS, WHATSAPP_CAMPAIGNS] },
+      ...REST.filter((item) => item !== SUPPORT_CHAT && item !== ACTIVITY_LOGS && item !== ADVERTISEMENTS),
       { key: "logs", icon: "activity", items: [ACTIVITY_LOGS, SYSTEM_LOGS] },
       settings([APP_UPDATES, ...SETTINGS]),
     ];
