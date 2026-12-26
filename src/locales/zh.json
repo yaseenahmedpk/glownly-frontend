@@ -1119,6 +1119,12 @@
   "onboarding_group_Men": "男士",
   "onboarding_group_Women": "女士",
   "onboarding_group_Kids": "儿童",
+  "onboarding_group_Face": "面部",
+  "onboarding_group_Nails": "美甲",
+  "onboarding_group_Body": "身体",
+  "onboarding_group_Makeup": "化妆",
+  "onboarding_group_Tattoo": "纹身",
+  "onboarding_group_Wellness": "养生",
   "onboarding_minutes": "{minutes} 分钟",
   "onboarding_own_services": "您自己的服务",
   "onboarding_add_own": "添加自己的服务",
@@ -1145,6 +1151,101 @@
   "checklist_email_hint": "方便我们通过电子邮件与您联系",
   "checklist_logo": "添加您的标志",
   "checklist_logo_hint": "让顾客认出您的店",
+  "onboarding_starter_services": {
+    "men": {
+      "classic_haircut": "经典剪发",
+      "premium_haircut": "高级剪发",
+      "skin_fade_haircut": "渐变剪发",
+      "hair_styling": "头发造型",
+      "beard_trim": "修剪胡须",
+      "full_beard_grooming": "全套胡须护理",
+      "hot_towel_shave": "热毛巾剃须",
+      "hair_wash": "洗头",
+      "hair_coloring": "染发"
+    },
+    "women": {
+      "women_haircut": "女士剪发",
+      "hair_styling": "头发造型",
+      "hair_blow_dry": "吹发",
+      "hair_coloring": "染发",
+      "hair_highlights": "挑染",
+      "hair_rebonding": "头发拉直",
+      "hair_smoothening": "头发柔顺护理",
+      "hair_treatment": "头发护理",
+      "braiding": "编发"
+    },
+    "kids": {
+      "kids_haircut": "儿童剪发",
+      "kids_hair_wash": "儿童洗头",
+      "kids_styling": "儿童头发造型"
+    },
+    "face": {
+      "basic_facial": "基础面部护理",
+      "deep_cleansing_facial": "深层清洁面部护理",
+      "acne_facial": "祛痘面部护理",
+      "eyebrow_threading": "线修眉毛",
+      "face_threading": "全脸线面",
+      "eyebrow_shaping": "眉毛造型",
+      "eyelash_extensions": "嫁接睫毛",
+      "lash_lift": "睫毛翘睫术"
+    },
+    "nails": {
+      "classic_manicure": "经典手部美甲",
+      "classic_pedicure": "经典足部美甲",
+      "gel_manicure": "手部凝胶美甲",
+      "gel_pedicure": "足部凝胶美甲",
+      "gel_removal": "卸除凝胶甲",
+      "nail_extensions": "延长甲",
+      "nail_art": "美甲彩绘",
+      "nail_repair": "指甲修补",
+      "hand_spa": "手部水疗",
+      "foot_spa": "足部水疗"
+    },
+    "body": {
+      "body_massage": "身体按摩",
+      "traditional_massage": "传统按摩",
+      "foot_reflexology": "足部反射疗法",
+      "aromatherapy_massage": "芳香按摩",
+      "deep_tissue_massage": "深层组织按摩",
+      "hot_stone_massage": "热石按摩",
+      "head_shoulder_massage": "头肩按摩",
+      "sports_massage": "运动按摩",
+      "prenatal_massage": "孕妇按摩",
+      "postnatal_massage": "产后按摩",
+      "body_scrub": "身体磨砂",
+      "body_wrap": "身体裹敷",
+      "spa_package": "水疗套餐",
+      "cupping": "拔罐",
+      "underarm_waxing": "腋下蜜蜡脱毛",
+      "arm_waxing": "手臂蜜蜡脱毛",
+      "half_leg_waxing": "半腿蜜蜡脱毛",
+      "full_leg_waxing": "全腿蜜蜡脱毛"
+    },
+    "makeup": {
+      "event_makeup": "活动妆",
+      "bridal_makeup": "新娘妆",
+      "engagement_makeup": "订婚妆",
+      "graduation_makeup": "毕业妆",
+      "makeup_trial": "试妆",
+      "hijab_styling": "头巾造型",
+      "makeup_class": "化妆课程"
+    },
+    "tattoo": {
+      "tattoo_consultation": "纹身咨询",
+      "small_tattoo": "小型纹身",
+      "medium_tattoo": "中型纹身",
+      "large_tattoo_session": "大型纹身（每次）",
+      "tattoo_touch_up": "纹身补色",
+      "tattoo_cover_up": "遮盖旧纹身"
+    },
+    "wellness": {
+      "wellness_consultation": "养生咨询",
+      "sauna_session": "桑拿",
+      "stretching_session": "拉伸课程",
+      "yoga_class": "瑜伽课",
+      "meditation_session": "冥想课程"
+    }
+  },
   "onboarding_categories": {
     "Barber Shop": "理发店",
     "Hair Salon": "美发沙龙",
@@ -1153,7 +1254,8 @@
     "Beauty Salon": "美容院",
     "Nail Studio": "美甲店",
     "Makeup Artist": "化妆师",
-    "Tattoo Studio": "纹身店"
+    "Tattoo Studio": "纹身店",
+    "Wellness Centre": "养生中心"
   },
   "main_menu": "主菜单",
   "toggle_menu": "显示或隐藏菜单",

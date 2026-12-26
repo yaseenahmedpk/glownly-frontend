@@ -1127,6 +1127,12 @@
     "onboarding_group_Men": "Men",
     "onboarding_group_Women": "Women",
     "onboarding_group_Kids": "Kids",
+    "onboarding_group_Face": "Face",
+    "onboarding_group_Nails": "Nails",
+    "onboarding_group_Body": "Body",
+    "onboarding_group_Makeup": "Makeup",
+    "onboarding_group_Tattoo": "Tattoo",
+    "onboarding_group_Wellness": "Wellness",
     "onboarding_minutes": "{minutes} min",
     "onboarding_own_services": "Your own services",
     "onboarding_add_own": "Add your own service",
@@ -1153,6 +1159,101 @@
     "checklist_email_hint": "So we can reach you by email",
     "checklist_logo": "Add your logo",
     "checklist_logo_hint": "Customers will recognise your shop",
+    "onboarding_starter_services": {
+        "men": {
+            "classic_haircut": "Classic Haircut",
+            "premium_haircut": "Premium Haircut",
+            "skin_fade_haircut": "Skin Fade Haircut",
+            "hair_styling": "Hair Styling",
+            "beard_trim": "Beard Trim",
+            "full_beard_grooming": "Full Beard Grooming",
+            "hot_towel_shave": "Hot Towel Shave",
+            "hair_wash": "Hair Wash",
+            "hair_coloring": "Hair Coloring"
+        },
+        "women": {
+            "women_haircut": "Women Haircut",
+            "hair_styling": "Hair Styling",
+            "hair_blow_dry": "Hair Blow Dry",
+            "hair_coloring": "Hair Coloring",
+            "hair_highlights": "Hair Highlights",
+            "hair_rebonding": "Hair Rebonding",
+            "hair_smoothening": "Hair Smoothening",
+            "hair_treatment": "Hair Treatment",
+            "braiding": "Braiding"
+        },
+        "kids": {
+            "kids_haircut": "Kids Haircut",
+            "kids_hair_wash": "Kids Hair Wash",
+            "kids_styling": "Kids Styling"
+        },
+        "face": {
+            "basic_facial": "Basic Facial",
+            "deep_cleansing_facial": "Deep Cleansing Facial",
+            "acne_facial": "Acne Facial",
+            "eyebrow_threading": "Eyebrow Threading",
+            "face_threading": "Full Face Threading",
+            "eyebrow_shaping": "Eyebrow Shaping",
+            "eyelash_extensions": "Eyelash Extensions",
+            "lash_lift": "Lash Lift"
+        },
+        "nails": {
+            "classic_manicure": "Classic Manicure",
+            "classic_pedicure": "Classic Pedicure",
+            "gel_manicure": "Gel Manicure",
+            "gel_pedicure": "Gel Pedicure",
+            "gel_removal": "Gel Removal",
+            "nail_extensions": "Nail Extensions",
+            "nail_art": "Nail Art",
+            "nail_repair": "Nail Repair",
+            "hand_spa": "Hand Spa",
+            "foot_spa": "Foot Spa"
+        },
+        "body": {
+            "body_massage": "Body Massage",
+            "traditional_massage": "Traditional Massage",
+            "foot_reflexology": "Foot Reflexology",
+            "aromatherapy_massage": "Aromatherapy Massage",
+            "deep_tissue_massage": "Deep Tissue Massage",
+            "hot_stone_massage": "Hot Stone Massage",
+            "head_shoulder_massage": "Head and Shoulder Massage",
+            "sports_massage": "Sports Massage",
+            "prenatal_massage": "Prenatal Massage",
+            "postnatal_massage": "Postnatal Massage",
+            "body_scrub": "Body Scrub",
+            "body_wrap": "Body Wrap",
+            "spa_package": "Spa Package",
+            "cupping": "Cupping (Bekam)",
+            "underarm_waxing": "Underarm Waxing",
+            "arm_waxing": "Arm Waxing",
+            "half_leg_waxing": "Half Leg Waxing",
+            "full_leg_waxing": "Full Leg Waxing"
+        },
+        "makeup": {
+            "event_makeup": "Event Makeup",
+            "bridal_makeup": "Bridal Makeup",
+            "engagement_makeup": "Engagement Makeup",
+            "graduation_makeup": "Graduation Makeup",
+            "makeup_trial": "Makeup Trial",
+            "hijab_styling": "Hijab Styling",
+            "makeup_class": "Makeup Class"
+        },
+        "tattoo": {
+            "tattoo_consultation": "Tattoo Consultation",
+            "small_tattoo": "Small Tattoo",
+            "medium_tattoo": "Medium Tattoo",
+            "large_tattoo_session": "Large Tattoo Session",
+            "tattoo_touch_up": "Tattoo Touch-up",
+            "tattoo_cover_up": "Tattoo Cover-up"
+        },
+        "wellness": {
+            "wellness_consultation": "Wellness Consultation",
+            "sauna_session": "Sauna Session",
+            "stretching_session": "Stretching Session",
+            "yoga_class": "Yoga Class",
+            "meditation_session": "Meditation Session"
+        }
+    },
     "onboarding_categories": {
         "Barber Shop": "Barber Shop",
         "Hair Salon": "Hair Salon",
@@ -1161,7 +1262,8 @@
         "Beauty Salon": "Beauty Salon",
         "Nail Studio": "Nail Studio",
         "Makeup Artist": "Makeup Artist",
-        "Tattoo Studio": "Tattoo Studio"
+        "Tattoo Studio": "Tattoo Studio",
+        "Wellness Centre": "Wellness Centre"
     },
     "main_menu": "Main menu",
     "toggle_menu": "Show or hide the menu",
