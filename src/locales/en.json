@@ -271,6 +271,8 @@
   "download_apps_message": "Your account has been created. Please download our app to log in to your account.",
   "app_store": "App Store",
   "google_play": "Google Play",
+  "ios_app_coming_soon_title": "The iOS app is coming soon",
+  "ios_app_coming_soon_message": "We're putting the finishing touches on REMAKEN for iPhone and iPad. In the meantime, you can manage your business today with the Android app on Google Play.",
   "delete": "Delete",
   "show_qr_code": "Show QR Code",
   "update_qr_code": "Update QR Code",

@@ -271,6 +271,8 @@
   "download_apps_message": "您的账户已创建。请下载我们的应用程序以登录您的账户。",
   "app_store": "App Store",
   "google_play": "Google Play",
+  "ios_app_coming_soon_title": "iOS 应用即将推出",
+  "ios_app_coming_soon_message": "我们正在对 iPhone 和 iPad 版 REMAKEN 进行最后的完善。在此期间，您现在就可以使用 Google Play 上的 Android 应用管理您的业务。",
   "delete": "删除",
   "show_qr_code": "显示二维码",
   "update_qr_code": "更新二维码",

@@ -9,6 +9,8 @@ import { showErrorAlert } from '../helpers/swal'
 import { handleApiError } from '../helpers/handleApiError'
 import backgroundImage from '../assets/images/login-bg.png'
 
+const ANDROID_APP_URL = 'https://play.google.com/store/apps/details?id=com.remaken.app'
+
 const { t } = useI18n()
 const route = useRoute()
 
@@ -16,6 +18,7 @@ const token = ref('')
 const loading = ref(false)
 const invitationVerified = ref(false)
 const passwordSet = ref(false)
+const showIosNotice = ref(false)
 const mobileNumber = ref('')
 const mobileNumberRef = ref(null)
 const phoneError = ref('')
@@ -154,7 +157,7 @@ const handleSetPassword = async () => {
             <div class="form-group mb-3">
               <label class="text-secondary">{{ $t('mobile_number') }} <small class="text-muted">(ex: 11xxxxxxx)</small></label>
               <IntlTelInput
-                v-model="mobileNumber"
+                :initial-value="mobileNumber"
                 ref="mobileNumberRef"
                 :inputProps="{
                   class: 'form-control',
@@ -233,12 +236,24 @@ const handleSetPassword = async () => {
           <div v-else-if="passwordSet" class="text-center">
             <p class="mb-4">{{ $t('download_apps_message') }}</p>
             <div class="d-flex gap-2 justify-content-center">
-              <a href="#" class="btn btn-outline-primary">
-                <i class="fab fa-apple me-2"></i> App Store
+              <button
+                type="button"
+                class="btn btn-outline-primary mx-1"
+                :aria-expanded="showIosNotice"
+                aria-controls="ios-coming-soon"
+                @click="showIosNotice = true"
+              >
+                {{ $t('app_store') }}
+              </button>
+              <a :href="ANDROID_APP_URL" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary mx-1">
+                {{ $t('google_play') }}
               </a>
-              <a href="#" class="btn btn-outline-primary">
-                <i class="fab fa-google-play me-2"></i> Google Play
-              </a>
+            </div>
+            <div id="ios-coming-soon" role="status">
+              <div v-if="showIosNotice" class="border rounded p-3 mt-4">
+                <h6 class="mb-2">{{ $t('ios_app_coming_soon_title') }}</h6>
+                <p class="mb-0 text-muted">{{ $t('ios_app_coming_soon_message') }}</p>
+              </div>
             </div>
           </div>
 
