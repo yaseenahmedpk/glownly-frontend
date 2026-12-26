@@ -510,6 +510,8 @@
    "wc_last_visit_to": "Lawatan terakhir hingga",
    "wc_exclude_days": "Kecualikan pelanggan yang dihantar mesej dalam tempoh (hari)",
    "wc_exclude_days_hint": "Oleh kempen untuk perniagaan yang sama. 0 menghantar semula kepada semua.",
+   "wc_message_status": "Status mesej WhatsApp",
+   "wc_message_status_hint": "Mesej WhatsApp yang dihantar selepas lawatan terakhir mereka. Pilih satu atau lebih. Diterima bermaksud mesej sampai tetapi belum dibaca; Dibaca bermaksud sudah dibuka.",
    "wc_audience_rules": "Satu mesej bagi setiap pelanggan bagi setiap perniagaan, tentang lawatan terakhir mereka di sana. Pelanggan yang sudah mendaftar dan lawatan tanpa mata tidak disertakan.",
    "wc_sample_recipients": "Sebahagian penerima",
    "wc_mobile_number": "Nombor telefon",

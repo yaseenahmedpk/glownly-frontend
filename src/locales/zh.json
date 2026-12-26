@@ -505,6 +505,8 @@
   "wc_last_visit_to": "上次到店截止日期",
   "wc_exclude_days": "排除最近（天）内已发送过消息的客户",
   "wc_exclude_days_hint": "指同一商家的活动。填 0 则重新发送给所有人。",
+  "wc_message_status": "WhatsApp 消息状态",
+  "wc_message_status_hint": "指客户上次到店后发送的 WhatsApp 消息，可多选。“已送达”表示已收到但未读，“已读”表示已打开。",
   "wc_audience_rules": "每位客户在每个商家只收到一条消息，内容为其在该商家的上次到店。已注册的客户和未获得积分的到店不包括在内。",
   "wc_sample_recipients": "部分接收者",
   "wc_mobile_number": "手机号码",

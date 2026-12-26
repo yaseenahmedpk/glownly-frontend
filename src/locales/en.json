@@ -509,6 +509,8 @@
    "wc_last_visit_to": "Last visit to",
    "wc_exclude_days": "Leave out customers messaged in the last (days)",
    "wc_exclude_days_hint": "By a campaign for the same business. 0 messages everyone again.",
+   "wc_message_status": "WhatsApp message status",
+   "wc_message_status_hint": "The WhatsApp message sent after their last visit. Choose one or more. Delivered means received but not read; Read means opened.",
    "wc_audience_rules": "One message per customer per business, about their last visit there. Customers who registered, and visits that earned no points, are left out.",
    "wc_sample_recipients": "Some of the recipients",
    "wc_mobile_number": "Mobile number",

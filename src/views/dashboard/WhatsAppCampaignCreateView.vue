@@ -9,6 +9,8 @@ import Swal from 'sweetalert2'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
+import StatusPill from '../../components/customers/StatusPill.vue'
+import { WHATSAPP_STATUSES } from '../../helpers/customerReport'
 import { createCampaign, getCampaignOptions, previewCampaign } from '../../services/whatsAppCampaignService'
 import { handleApiError } from '../../helpers/handleApiError'
 import { showErrorAlert } from '../../helpers/swal'
@@ -21,7 +23,7 @@ const { toast } = useToast()
 const DEFAULT_EXCLUDE_DAYS = 30
 
 const name = ref('')
-const filters = reactive({ business_id: '', branch_id: '', from: '', to: '', exclude_contacted_days: DEFAULT_EXCLUDE_DAYS })
+const filters = reactive({ business_id: '', branch_id: '', from: '', to: '', exclude_contacted_days: DEFAULT_EXCLUDE_DAYS, whatsapp_statuses: [] })
 const options = ref({ template: null, businesses: [], branches: [], max_recipients: 0 })
 const preview = ref(null)
 const previewing = ref(false)
@@ -45,6 +47,7 @@ const payload = () => ({
     to: filters.to || null,
     timezone: filters.from || filters.to ? Intl.DateTimeFormat().resolvedOptions().timeZone : null,
     exclude_contacted_days: Number(filters.exclude_contacted_days) || 0,
+    whatsapp_statuses: filters.whatsapp_statuses,
 })
 
 let latestPreview = 0
@@ -106,6 +109,9 @@ watch(() => filters.business_id, () => {
 })
 watch(filters, () => {
     clearTimeout(previewTimer)
+    // The count shown is outdated until the new preview arrives: no sending meanwhile.
+    latestPreview++
+    previewing.value = true
     previewTimer = setTimeout(loadPreview, 400)
 })
 
@@ -177,6 +183,23 @@ onBeforeUnmount(() => clearTimeout(previewTimer))
                                 <small>{{ $t('wc_exclude_days_hint') }}</small>
                             </div>
                         </div>
+                        <fieldset class="statuses">
+                            <legend>{{ $t('wc_message_status') }}</legend>
+                            <div class="status-chips">
+                                <label class="status-chip" :class="{ 'is-active': !filters.whatsapp_statuses.length }">
+                                    <input type="checkbox" :checked="!filters.whatsapp_statuses.length"
+                                        @change="filters.whatsapp_statuses = []; $event.target.checked = true" />
+                                    {{ $t('activity_all') }}
+                                </label>
+                                <label v-for="status in WHATSAPP_STATUSES" :key="status" class="status-chip"
+                                    :class="{ 'is-active': filters.whatsapp_statuses.includes(status) }">
+                                    <input v-model="filters.whatsapp_statuses" type="checkbox" :value="status" />
+                                    {{ $t(`cr_status_${status}`) }}
+                                    <span v-if="preview?.status_counts" class="status-count">{{ (preview.status_counts[status] ?? 0).toLocaleString(locale) }}</span>
+                                </label>
+                            </div>
+                            <small>{{ $t('wc_message_status_hint') }}</small>
+                        </fieldset>
                         <p class="rules">{{ $t('wc_audience_rules') }}</p>
                     </div>
                 </section>
@@ -192,6 +215,7 @@ onBeforeUnmount(() => clearTimeout(previewTimer))
                                     <th>{{ $t('wc_mobile_number') }}</th>
                                     <th>{{ $t('business_name') }}</th>
                                     <th>{{ $t('wc_last_visit') }}</th>
+                                    <th>{{ $t('wc_message_status') }}</th>
                                     <th class="text-right">{{ $t('wc_points') }}</th>
                                 </tr>
                             </thead>
@@ -200,6 +224,7 @@ onBeforeUnmount(() => clearTimeout(previewTimer))
                                     <td>{{ row.mobile_number }}</td>
                                     <td>{{ row.business_name }}<small v-if="row.branch_name" class="d-block text-muted">{{ row.branch_name }}</small></td>
                                     <td>{{ row.visit_date }}</td>
+                                    <td><StatusPill :status="row.whatsapp_status" /></td>
                                     <td class="text-right">{{ row.points }}</td>
                                 </tr>
                             </tbody>
@@ -264,6 +289,70 @@ onBeforeUnmount(() => clearTimeout(previewTimer))
 .summary {
     position: sticky;
     top: 16px;
+}
+
+.statuses {
+    min-width: 0;
+    margin: 14px 0 0;
+    padding: 0;
+    border: 0;
+}
+
+.statuses legend {
+    margin-bottom: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #475467;
+}
+
+.statuses small {
+    display: block;
+    margin-top: 6px;
+    font-size: 11px;
+    color: #667085;
+}
+
+.status-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.status-chip {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    padding: 6px 12px;
+    border: 1px solid #d0d5dd;
+    border-radius: 999px;
+    background: #fff;
+    font-size: 13px;
+    color: #344054;
+    cursor: pointer;
+}
+
+.status-chip input {
+    position: absolute;
+    opacity: 0;
+}
+
+.status-chip:focus-within {
+    box-shadow: 0 0 0 3px rgba(154, 119, 188, 0.3);
+}
+
+.status-chip.is-active {
+    border-color: #9a77bc;
+    background: #efe7f6;
+    font-weight: 600;
+    color: #5b3a7d;
+}
+
+.status-count {
+    font-size: 12px;
+    font-weight: 600;
+    color: #667085;
 }
 
 .rules {
