@@ -50,13 +50,8 @@ export const useAuthStore = defineStore("auth", {
       this.setCompany(businesses[0] || null);
     },
 
-    async logout() {
-      try {
-        await logoutApi();
-      } catch (e) {
-        console.log("error", e);
-      }
-
+    /** Forgets the session in this browser, without calling the API. */
+    clearSession() {
       this.token = null;
       this.user = null;
       this.company = null;
@@ -69,6 +64,16 @@ export const useAuthStore = defineStore("auth", {
       localStorage.removeItem("company");
       localStorage.removeItem("allPermissions");
       localStorage.removeItem("businesses");
+    },
+
+    async logout() {
+      try {
+        await logoutApi();
+      } catch (e) {
+        console.log("error", e);
+      }
+
+      this.clearSession();
       router.push("/login");
     },
     loadFromStorage() {

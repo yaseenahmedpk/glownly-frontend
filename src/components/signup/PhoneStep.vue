@@ -7,6 +7,10 @@ import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 
 const props = defineProps({
+    /** Defaults to the signup texts. */
+    title: { type: String, default: '' },
+    subtitle: { type: String, default: '' },
+    hideTerms: Boolean,
     initialNumber: { type: String, default: '' },
     loading: Boolean,
     serverError: { type: String, default: '' },
@@ -75,8 +79,8 @@ const confirm = () => {
 
 <template>
     <section>
-        <h1 class="su-title">{{ $t('signup_phone_title') }}</h1>
-        <p class="su-subtitle">{{ $t('signup_phone_subtitle') }}</p>
+        <h1 class="su-title">{{ title || $t('signup_phone_title') }}</h1>
+        <p class="su-subtitle">{{ subtitle || $t('signup_phone_subtitle') }}</p>
 
         <form novalidate @submit.prevent="askConfirmation">
             <label class="su-label" for="signup-phone">{{ $t('signup_phone_label') }}</label>
@@ -95,7 +99,7 @@ const confirm = () => {
             </button>
         </form>
 
-        <p class="su-fineprint">{{ $t('signup_terms') }}</p>
+        <p v-if="!hideTerms" class="su-fineprint">{{ $t('signup_terms') }}</p>
 
         <dialog ref="dialogRef" class="su-dialog" aria-labelledby="signup-confirm-title">
             <h2 id="signup-confirm-title">{{ $t('signup_confirm_title') }}</h2>

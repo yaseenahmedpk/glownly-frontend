@@ -10,8 +10,13 @@ export const getRegistrationMetaData = () => API.get("/v1/registration/meta");
 export const logout = () => API.post("/v1/user/logout");
 export const numberVerification = (data) =>
   API.post("/v1/user/verify-number", data);
-export const forgotPassword = (data) =>
-  API.post("/v1/user/forget-password", data);
+// Forgotten password: WhatsApp code, then the new password (as in the mobile app).
+export const sendPasswordOtp = (mobileNumber) =>
+  API.post(`/v1/user/send/whatsapp-otp/${encodeURIComponent(mobileNumber)}`);
+export const verifyPasswordOtp = (mobileNumber, code) =>
+  API.post("/v1/user/verify-otp", { mobile_number: mobileNumber, code });
+export const changePasswordByNumber = (data) =>
+  API.post("/v1/user/change-password-by-number", data);
 export const resetPassword = (data) =>
   API.post("/v1/user/reset-password", data);
 export const getBusinessCategories = () =>
