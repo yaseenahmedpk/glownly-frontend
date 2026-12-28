@@ -1130,6 +1130,12 @@
     "onboarding_group_Men": "Lelaki",
     "onboarding_group_Women": "Wanita",
     "onboarding_group_Kids": "Kanak-kanak",
+    "onboarding_group_Face": "Muka",
+    "onboarding_group_Nails": "Kuku",
+    "onboarding_group_Body": "Badan",
+    "onboarding_group_Makeup": "Solekan",
+    "onboarding_group_Tattoo": "Tatu",
+    "onboarding_group_Wellness": "Kesejahteraan",
     "onboarding_minutes": "{minutes} min",
     "onboarding_own_services": "Perkhidmatan anda sendiri",
     "onboarding_add_own": "Tambah perkhidmatan sendiri",
@@ -1156,6 +1162,101 @@
     "checklist_email_hint": "Supaya kami boleh menghubungi anda melalui e-mel",
     "checklist_logo": "Tambah logo anda",
     "checklist_logo_hint": "Pelanggan akan mengenali kedai anda",
+    "onboarding_starter_services": {
+        "men": {
+            "classic_haircut": "Gunting rambut klasik",
+            "premium_haircut": "Gunting rambut premium",
+            "skin_fade_haircut": "Gunting rambut skin fade",
+            "hair_styling": "Dandanan rambut",
+            "beard_trim": "Kemas janggut",
+            "full_beard_grooming": "Dandanan janggut penuh",
+            "hot_towel_shave": "Cukur tuala panas",
+            "hair_wash": "Cuci rambut",
+            "hair_coloring": "Mewarna rambut"
+        },
+        "women": {
+            "women_haircut": "Gunting rambut wanita",
+            "hair_styling": "Dandanan rambut",
+            "hair_blow_dry": "Blow rambut",
+            "hair_coloring": "Mewarna rambut",
+            "hair_highlights": "Highlight rambut",
+            "hair_rebonding": "Rebonding rambut",
+            "hair_smoothening": "Pelurusan rambut lembut",
+            "hair_treatment": "Rawatan rambut",
+            "braiding": "Tocang rambut"
+        },
+        "kids": {
+            "kids_haircut": "Gunting rambut kanak-kanak",
+            "kids_hair_wash": "Cuci rambut kanak-kanak",
+            "kids_styling": "Dandanan rambut kanak-kanak"
+        },
+        "face": {
+            "basic_facial": "Rawatan muka asas",
+            "deep_cleansing_facial": "Rawatan muka cucian dalam",
+            "acne_facial": "Rawatan muka jerawat",
+            "eyebrow_threading": "Threading kening",
+            "face_threading": "Threading seluruh muka",
+            "eyebrow_shaping": "Bentuk kening",
+            "eyelash_extensions": "Sambungan bulu mata",
+            "lash_lift": "Lentikan bulu mata"
+        },
+        "nails": {
+            "classic_manicure": "Manikur klasik",
+            "classic_pedicure": "Pedikur klasik",
+            "gel_manicure": "Manikur gel",
+            "gel_pedicure": "Pedikur gel",
+            "gel_removal": "Tanggal gel",
+            "nail_extensions": "Sambungan kuku",
+            "nail_art": "Seni kuku",
+            "nail_repair": "Baiki kuku",
+            "hand_spa": "Spa tangan",
+            "foot_spa": "Spa kaki"
+        },
+        "body": {
+            "body_massage": "Urutan badan",
+            "traditional_massage": "Urutan tradisional",
+            "foot_reflexology": "Refleksologi kaki",
+            "aromatherapy_massage": "Urutan aromaterapi",
+            "deep_tissue_massage": "Urutan tisu dalam",
+            "hot_stone_massage": "Urutan batu panas",
+            "head_shoulder_massage": "Urutan kepala dan bahu",
+            "sports_massage": "Urutan sukan",
+            "prenatal_massage": "Urutan ibu mengandung",
+            "postnatal_massage": "Urutan selepas bersalin",
+            "body_scrub": "Skrub badan",
+            "body_wrap": "Balutan badan",
+            "spa_package": "Pakej spa",
+            "cupping": "Bekam",
+            "underarm_waxing": "Waxing ketiak",
+            "arm_waxing": "Waxing lengan",
+            "half_leg_waxing": "Waxing separuh kaki",
+            "full_leg_waxing": "Waxing seluruh kaki"
+        },
+        "makeup": {
+            "event_makeup": "Solekan majlis",
+            "bridal_makeup": "Solekan pengantin",
+            "engagement_makeup": "Solekan pertunangan",
+            "graduation_makeup": "Solekan konvokesyen",
+            "makeup_trial": "Percubaan solekan",
+            "hijab_styling": "Gaya tudung",
+            "makeup_class": "Kelas solekan"
+        },
+        "tattoo": {
+            "tattoo_consultation": "Konsultasi tatu",
+            "small_tattoo": "Tatu kecil",
+            "medium_tattoo": "Tatu sederhana",
+            "large_tattoo_session": "Sesi tatu besar",
+            "tattoo_touch_up": "Kemas semula tatu",
+            "tattoo_cover_up": "Tutup tatu lama"
+        },
+        "wellness": {
+            "wellness_consultation": "Konsultasi kesejahteraan",
+            "sauna_session": "Sesi sauna",
+            "stretching_session": "Sesi regangan",
+            "yoga_class": "Kelas yoga",
+            "meditation_session": "Sesi meditasi"
+        }
+    },
     "onboarding_categories": {
         "Barber Shop": "Kedai Gunting Rambut",
         "Hair Salon": "Salon Rambut",
@@ -1164,7 +1265,8 @@
         "Beauty Salon": "Salon Kecantikan",
         "Nail Studio": "Studio Kuku",
         "Makeup Artist": "Jurusolek",
-        "Tattoo Studio": "Studio Tatu"
+        "Tattoo Studio": "Studio Tatu",
+        "Wellness Centre": "Pusat Kesejahteraan"
     },
     "main_menu": "Menu utama",
     "toggle_menu": "Tunjuk atau sembunyi menu",

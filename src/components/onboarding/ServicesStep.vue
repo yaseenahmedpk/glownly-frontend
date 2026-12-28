@@ -1,7 +1,7 @@
 <script setup>
 import { computed, nextTick, reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 
-const GROUPS = ['Men', 'Women', 'Kids']
 const DURATIONS = [10, 15, 20, 30, 45, 60, 90, 120, 150, 180, 240]
 const MAX_SERVICES = 60
 
@@ -11,6 +11,15 @@ const props = defineProps({
     serverError: { type: String, default: '' },
 })
 const emit = defineEmits(['submit', 'back'])
+
+const { t, te } = useI18n()
+const GROUPS = props.setup.service_groups
+
+// Saved as shown, so the owner finds the same name in Services later.
+const starterName = ({ key, name }) => {
+    const path = `onboarding_starter_services.${key}`
+    return te(path) ? t(path) : name
+}
 
 let nextId = 1
 const newCustom = () => ({ id: nextId++, name: '', group: GROUPS[0], duration_minutes: 30, price: '' })
@@ -56,7 +65,7 @@ const submit = async () => {
         return
     }
     emit('submit', [
-        ...selected.value.map(({ key, price }) => ({ key, price })),
+        ...selected.value.map((service) => ({ key: service.key, name: starterName(service), price: service.price })),
         ...customs.map(({ name, group, duration_minutes, price }) => ({
             name: name.trim(), group, duration_minutes, price,
         })),
@@ -79,7 +88,7 @@ const submit = async () => {
                     <label>
                         <input v-model="service.selected" type="checkbox" @change="focusPrice(service)" />
                         <span>
-                            <strong>{{ service.name }}</strong>
+                            <strong>{{ starterName(service) }}</strong>
                             <small>{{ $t('onboarding_minutes', { minutes: service.duration_minutes }) }}</small>
                         </span>
                     </label>
@@ -87,7 +96,7 @@ const submit = async () => {
                         <span aria-hidden="true">{{ setup.currency }}</span>
                         <input :id="`onboarding-price-${service.key}`" v-model="service.price" class="su-input"
                             type="number" inputmode="decimal" min="0" step="0.01" :placeholder="$t('price')"
-                            :aria-label="`${$t('price')}: ${service.name}`"
+                            :aria-label="`${$t('price')}: ${starterName(service)}`"
                             :aria-invalid="submitted && badPrice(service.price)" />
                     </div>
                 </div>
