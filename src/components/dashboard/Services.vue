@@ -4,6 +4,7 @@ import 'vue3-easy-data-table/dist/style.css';
 import { computed } from 'vue';
 import { onBeforeRouteLeave } from "vue-router";
 import { useI18n } from 'vue-i18n';
+import AppIcon from '../common/AppIcon.vue';
 import { hasPermission } from '../../helpers/authHelper';
 
 const { t } = useI18n();
@@ -20,17 +21,17 @@ onBeforeRouteLeave(() => {
 });
 const emit = defineEmits(['serviceData', 'deleteService'])
 
-const selectService = (service) => {
-    emit('serviceData', {
-        id: service.id,
-        business_id: service.business_id,
-        service_category_id: service.service_category_id,
-        name: service.name,
-        duration_minutes: service.duration_minutes,
-        is_active: service.is_active,
-        image_url: service.image_url,
-    });
-}
+const selectService = (service) => emit('serviceData', service);
+
+const money = (value) => Number(value).toFixed(2).replace(/\.00$/, '');
+const priceText = (service) => {
+    const prices = (service.branch_services || []).map((row) => Number(row.price));
+    if (!prices.length) return '';
+    const low = Math.min(...prices);
+    const high = Math.max(...prices);
+    return low === high ? `RM ${money(low)}` : `RM ${money(low)} – ${money(high)}`;
+};
+
 const deleteService = (service) => {
     emit('deleteService', service.id);
 }
@@ -41,6 +42,7 @@ const headers = computed(() => {
         { text: t('name'), value: 'name', sortable: true },
         { text: t('image'), value: 'image_url', sortable: false },
         { text: t('category'), value: 'category_name', sortable: true },
+        { text: t('price'), value: 'price', sortable: false },
         { text: t('duration_minutes'), value: 'duration_minutes', sortable: true },
         { text: t('is_active'), value: 'is_active', sortable: false },
         { text: t('action'), value: 'action', sortable: false },
@@ -61,11 +63,11 @@ const headers = computed(() => {
         </template>
         <template #item-image_url="item">
             <img v-if="item.image_url" :src="item.image_url" alt="Service" style="width: 60px; height: 60px; object-fit: cover; border-radius: 8px;" />
-            <div v-else class="avatar-placeholder" style="width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; background-color: #e9ecef; border-radius: 8px;">
-                <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" style="width: 28px; height: 28px;">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-2.036-6.036a2.25 2.25 0 00-3.182 0L2.25 15.75zm14.25 0l2.038-2.038a2.25 2.25 0 013.182 0l2.038 2.038M15 15.75v-3.75m0 0l-1.5 1.5m0 0l1.5 1.5M18 18h-6" />
-                </svg>
-            </div>
+            <span v-else class="svc-thumb-empty"><AppIcon name="image" :size="24" /></span>
+        </template>
+        <template #item-price="item">
+            <span v-if="priceText(item)" class="svc-price">{{ priceText(item) }}</span>
+            <span v-else class="rm-pill is-warning">{{ $t('svc_no_price') }}</span>
         </template>
         <template #item-duration_minutes="item">
             <span>{{ item.duration_minutes ? item.duration_minutes + ' min' : '-' }}</span>
@@ -95,3 +97,20 @@ const headers = computed(() => {
         </template>
     </Vue3EasyDataTable>
 </template>
+
+<style scoped>
+.svc-thumb-empty {
+    display: grid;
+    place-items: center;
+    width: 60px;
+    height: 60px;
+    border-radius: 8px;
+    background: #ece5f5;
+    color: #74509a;
+}
+
+.svc-price {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+</style>
