@@ -1975,5 +1975,7 @@
     "svc_active_hint": "员工可以在工作中选择此服务。",
     "svc_save": "保存服务",
     "svc_saved": "服务已保存",
-    "svc_no_price": "未定价"
+    "svc_no_price": "未定价",
+    "svc_search": "按名称或类别搜索",
+    "svc_name_taken": "此类别中已有同名服务。"
 }

@@ -1984,5 +1984,7 @@
     "svc_active_hint": "Staf boleh memilih perkhidmatan ini untuk kerja.",
     "svc_save": "Simpan perkhidmatan",
     "svc_saved": "Perkhidmatan disimpan",
-    "svc_no_price": "Tiada harga"
+    "svc_no_price": "Tiada harga",
+    "svc_search": "Cari mengikut nama atau kategori",
+    "svc_name_taken": "Kategori ini sudah mempunyai perkhidmatan dengan nama ini."
 }

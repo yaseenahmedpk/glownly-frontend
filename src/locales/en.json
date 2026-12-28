@@ -1983,5 +1983,7 @@
     "svc_active_hint": "Staff can choose this service for a job.",
     "svc_save": "Save service",
     "svc_saved": "Service saved",
-    "svc_no_price": "No price"
+    "svc_no_price": "No price",
+    "svc_search": "Search by name or category",
+    "svc_name_taken": "This category already has a service with this name."
 }

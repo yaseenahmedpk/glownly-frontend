@@ -146,6 +146,7 @@ const showServerErrors = (error, rows) => {
     Object.entries(fields || {}).forEach(([field, messages]) => {
         const row = field.match(/^branches\.(\d+)\./)
         if (row && rows[row[1]]) errors[`branch_${rows[row[1]].id}`] = messages[0]
+        else if (field === 'name' && /already/.test(messages[0])) errors.name = t('svc_name_taken')
         else if (['name', 'service_category_id', 'duration_minutes', 'image'].includes(field)) errors[field] = messages[0]
         else other.push(messages[0])
     })

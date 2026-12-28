@@ -1,7 +1,7 @@
 <script setup>
 import Vue3EasyDataTable from 'vue3-easy-data-table';
 import 'vue3-easy-data-table/dist/style.css';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { onBeforeRouteLeave } from "vue-router";
 import { useI18n } from 'vue-i18n';
 import AppIcon from '../common/AppIcon.vue';
@@ -20,6 +20,10 @@ onBeforeRouteLeave(() => {
     document.querySelectorAll(".tooltip").forEach(el => el.remove());
 });
 const emit = defineEmits(['serviceData', 'deleteService'])
+
+const search = ref('');
+// The table reads the search as a regular expression.
+const searchValue = computed(() => search.value.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
 
 const selectService = (service) => emit('serviceData', service);
 
@@ -50,8 +54,10 @@ const headers = computed(() => {
 });
 </script>
 <template>
-    <Vue3EasyDataTable :headers="headers" :items="services" :loading="loading" :search-field="['id', 'name']"
-        :search-value="''" :sort-by="'id'" :sort-type="'asc'" :rows-per-page="10"
+    <input v-model="search" type="search" class="form-control svc-search" :placeholder="$t('svc_search')"
+        :aria-label="$t('svc_search')" />
+    <Vue3EasyDataTable :headers="headers" :items="services" :loading="loading" :search-field="['name', 'category.name']"
+        :search-value="searchValue" :sort-by="'id'" :sort-type="'asc'" :rows-per-page="10"
         :rows-per-page-message="$t('activity_rows_per_page')" :rows-of-page-separator-message="$t('activity_of')"
         :empty-message="$t('no_data_found')" :buttons-pagination="true" theme-color="#9A77BC"
         table-class-name="rm-table" :hide-footer="services.length <= 10">
@@ -99,6 +105,11 @@ const headers = computed(() => {
 </template>
 
 <style scoped>
+.svc-search {
+    max-width: 360px;
+    margin-bottom: 16px;
+}
+
 .svc-thumb-empty {
     display: grid;
     place-items: center;
