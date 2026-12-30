@@ -2158,5 +2158,15 @@
     "notice_see_changes": "See the changes",
     "notice_open_listing": "Open listing",
     "dn_category_listing": "Marketplace listing",
-    "dn_category_listing_hint": "Listings sent for approval, approved, paused or needing changes."
+    "dn_category_listing_hint": "Listings sent for approval, approved, paused or needing changes.",
+    "svc_filter_all_categories": "All categories",
+    "svc_filter_any_price": "Any price",
+    "svc_filter_price_up_to": "Up to RM {max}",
+    "svc_filter_price_between": "Over RM {min} to RM {max}",
+    "svc_filter_price_over": "Over RM {min}",
+    "svc_filter_any_duration": "Any duration",
+    "svc_filter_duration_up_to": "Up to {max} min",
+    "svc_filter_duration_between": "Over {min} to {max} min",
+    "svc_filter_duration_over": "Over {min} min",
+    "svc_name_taken": "This category already has a service with this name."
 }

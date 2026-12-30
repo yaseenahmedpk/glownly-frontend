@@ -1,7 +1,7 @@
 <script setup>
 import Vue3EasyDataTable from 'vue3-easy-data-table';
 import 'vue3-easy-data-table/dist/style.css';
-import { computed, ref } from 'vue';
+import { computed, nextTick, reactive, ref, watch } from 'vue';
 import { onBeforeRouteLeave } from "vue-router";
 import { useI18n } from 'vue-i18n';
 import AppIcon from '../common/AppIcon.vue';
@@ -9,7 +9,7 @@ import { hasPermission } from '../../helpers/authHelper';
 
 const { t } = useI18n();
 
-defineProps({
+const props = defineProps({
     services: {
         type: Array,
         default: () => [],
@@ -36,6 +36,52 @@ const priceText = (service) => {
     return low === high ? `RM ${money(low)}` : `RM ${money(low)} – ${money(high)}`;
 };
 
+// Each range starts above `min` and includes `max`.
+const PRICE_RANGES = [
+    { min: -1, max: 20 },
+    { min: 20, max: 50 },
+    { min: 50, max: 100 },
+    { min: 100, max: Infinity },
+];
+const DURATION_RANGES = [
+    { min: 0, max: 30 },
+    { min: 30, max: 60 },
+    { min: 60, max: 120 },
+    { min: 120, max: Infinity },
+];
+const inRange = (value, range) => value > range.min && value <= range.max;
+const rangeText = (range, unit) => {
+    if (range.max === Infinity) return t(`svc_filter_${unit}_over`, { min: range.min });
+    if (range.min <= 0) return t(`svc_filter_${unit}_up_to`, { max: range.max });
+    return t(`svc_filter_${unit}_between`, { min: range.min, max: range.max });
+};
+
+const table = ref(null);
+const filters = reactive({ category: '', price: '', duration: '' });
+const hasFilters = computed(() => Boolean(search.value || filters.category || filters.price !== '' || filters.duration !== ''));
+const categoryNames = computed(() => [...new Set(props.services.map((service) => service.category?.name).filter(Boolean))].sort());
+
+const matchesPrice = (service) => {
+    if (filters.price === '') return true;
+    const prices = (service.branch_services || []).map((row) => Number(row.price));
+    if (filters.price === 'none') return !prices.length;
+    return prices.some((price) => inRange(price, PRICE_RANGES[filters.price]));
+};
+const filteredServices = computed(() => props.services.filter((service) =>
+    (!filters.category || service.category?.name === filters.category)
+    && matchesPrice(service)
+    && (filters.duration === '' || inRange(Number(service.duration_minutes), DURATION_RANGES[filters.duration]))));
+
+const clearFilters = () => {
+    search.value = '';
+    Object.assign(filters, { category: '', price: '', duration: '' });
+};
+
+watch(filters, async () => {
+    await nextTick();
+    table.value?.updatePage(1);
+});
+
 const deleteService = (service) => {
     emit('deleteService', service.id);
 }
@@ -54,13 +100,31 @@ const headers = computed(() => {
 });
 </script>
 <template>
-    <input v-model="search" type="search" class="form-control svc-search" :placeholder="$t('svc_search')"
-        :aria-label="$t('svc_search')" />
-    <Vue3EasyDataTable :headers="headers" :items="services" :loading="loading" :search-field="['name', 'category.name']"
+    <div class="svc-filters">
+        <input v-model="search" type="search" class="form-control svc-search" :placeholder="$t('svc_search')"
+            :aria-label="$t('svc_search')" />
+        <select v-model="filters.category" class="form-control svc-select" :aria-label="$t('category')">
+            <option value="">{{ $t('svc_filter_all_categories') }}</option>
+            <option v-for="name in categoryNames" :key="name" :value="name">{{ name }}</option>
+        </select>
+        <select v-model="filters.price" class="form-control svc-select" :aria-label="$t('price')">
+            <option value="">{{ $t('svc_filter_any_price') }}</option>
+            <option value="none">{{ $t('svc_no_price') }}</option>
+            <option v-for="(range, index) in PRICE_RANGES" :key="index" :value="index">{{ rangeText(range, 'price') }}</option>
+        </select>
+        <select v-model="filters.duration" class="form-control svc-select" :aria-label="$t('svc_duration')">
+            <option value="">{{ $t('svc_filter_any_duration') }}</option>
+            <option v-for="(range, index) in DURATION_RANGES" :key="index" :value="index">{{ rangeText(range, 'duration') }}</option>
+        </select>
+        <button v-if="hasFilters" type="button" class="btn btn-link svc-clear" @click="clearFilters">
+            {{ $t('clear_filters') }}
+        </button>
+    </div>
+    <Vue3EasyDataTable ref="table" :headers="headers" :items="filteredServices" :loading="loading" :search-field="['name', 'category.name']"
         :search-value="searchValue" :sort-by="'id'" :sort-type="'asc'" :rows-per-page="10"
         :rows-per-page-message="$t('activity_rows_per_page')" :rows-of-page-separator-message="$t('activity_of')"
         :empty-message="$t('no_data_found')" :buttons-pagination="true" theme-color="#9A77BC"
-        table-class-name="rm-table" :hide-footer="services.length <= 10">
+        table-class-name="rm-table" :hide-footer="filteredServices.length <= 10">
         <template #item-name="item">
             <span class="rm-cell-main">{{ item.name }}</span>
         </template>
@@ -105,9 +169,35 @@ const headers = computed(() => {
 </template>
 
 <style scoped>
-.svc-search {
-    max-width: 360px;
+.svc-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
     margin-bottom: 16px;
+}
+
+.svc-search {
+    flex: 1 1 240px;
+    max-width: 360px;
+}
+
+.svc-select {
+    flex: 0 1 190px;
+    width: auto;
+    min-width: 150px;
+}
+
+.svc-clear {
+    white-space: nowrap;
+}
+
+@media (max-width: 575px) {
+    .svc-search,
+    .svc-select {
+        flex: 1 1 100%;
+        max-width: none;
+    }
 }
 
 .svc-thumb-empty {

@@ -2150,5 +2150,15 @@
     "notice_see_changes": "查看修改要求",
     "notice_open_listing": "打开店铺资料",
     "dn_category_listing": "店铺展示",
-    "dn_category_listing_hint": "店铺资料提交审核、通过、暂停或需要修改时通知。"
+    "dn_category_listing_hint": "店铺资料提交审核、通过、暂停或需要修改时通知。",
+    "svc_filter_all_categories": "所有类别",
+    "svc_filter_any_price": "所有价格",
+    "svc_filter_price_up_to": "RM {max} 及以下",
+    "svc_filter_price_between": "RM {min} 以上至 RM {max}",
+    "svc_filter_price_over": "RM {min} 以上",
+    "svc_filter_any_duration": "所有时长",
+    "svc_filter_duration_up_to": "{max} 分钟及以内",
+    "svc_filter_duration_between": "{min} 分钟以上至 {max} 分钟",
+    "svc_filter_duration_over": "{min} 分钟以上",
+    "svc_name_taken": "此类别中已有同名服务。"
 }
