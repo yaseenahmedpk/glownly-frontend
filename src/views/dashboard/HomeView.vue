@@ -4,9 +4,11 @@ import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '../../stores/authStore'
 import { initEcho, getEcho } from '../../services/echo'
 import { useToast } from '../../helpers/useToast'
+import { isListingNotification, useUserNotifications } from '../../helpers/userNotifications'
 import { getBusinessDashboard } from '../../services/dashboardService'
 import { getBranches } from '../../services/branchService'
 import AppIcon from '../../components/common/AppIcon.vue'
+import ListingNotices from '../../components/listing/ListingNotices.vue'
 import ScanActions from '../../components/staff/ScanActions.vue'
 import EarningsChart from '../../components/dashboard/EarningsChart.vue'
 import AttendanceToday from '../../components/dashboard/AttendanceToday.vue'
@@ -64,6 +66,10 @@ const loadBranches = async () => {
         branches.value = []
     }
 }
+
+useUserNotifications((notification) => {
+    if (isListingNotification(notification)) loadBranches()
+})
 
 const money = (amount) => {
     const symbol = data.value?.currency || ''
@@ -138,6 +144,7 @@ onUnmounted(() => {
         </div>
     </Teleport>
 
+    <ListingNotices :branches="branches" />
     <ScanActions />
 
     <div v-if="failed" class="db-card db-empty mb-3" role="alert">

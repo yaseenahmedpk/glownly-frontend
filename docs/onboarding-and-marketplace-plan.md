@@ -1,6 +1,6 @@
 # Onboarding and marketplace data plan
 
-Status: draft for review, 26 December 2026. Built so far: phases 0 and 1 (safety fixes and services), not yet deployed.
+Status: updated 30 December 2026. Built so far: phases 0 and 1 (safety fixes and services) and the owner's part of phase 4 (listing page) and the review screen of phase 5, not yet deployed. Owners, and branch managers through the role permission `can_receive_listing_notification`, are told about every decision in the web app (dashboard notice, bell, live alert, phone push). The customer app shows approved shops only, in the design of the preview (phase 7, customer app). Still open: WhatsApp messages to owners, the map, and the marketplace on the website.
 
 ## 1. Goal
 
@@ -14,6 +14,9 @@ A shop owner with no IT experience can set up on a phone without help. By launch
 | Going live | Remaken approves each shop |
 | Country | Malaysia only |
 | Booking | Not at launch: find, directions and WhatsApp only |
+| WhatsApp number | One central Remaken number for every shop. The Remaken team reads the message and passes it to the branch |
+| Current marketplace list | For demo only: it shows every active branch until approval is built, then approved shops only |
+| Map | No Google Maps key yet. Until then: phone location, or coordinates pasted from Google Maps |
 | Photo / logo | At least one photo required, logo optional |
 | Business types | All |
 
@@ -90,12 +93,11 @@ Owners who choose "Just me" never see the word "branch" during setup. The branch
 |---|---|---|---|
 | 1 | Confirm location | Yes | Already done if the pin was set in setup |
 | 2 | Add photos | Yes, 1 to 8 | Shopfront, inside or their work; camera or gallery |
-| 3 | WhatsApp number for customers | Yes | Suggest the signup number; the owner must confirm it |
-| 4 | Agree to be shown publicly | Yes | Clear text and a tick box, never pre-ticked |
-| 5 | Weekly closing days | Yes | Seven day buttons and "Open every day". Suggest the days when every staff member is off; the owner confirms |
-| 6 | Logo | No | Initials are shown if missing |
-| 7 | Short description | No | 300 characters |
-| 8 | Good to know | No | Tick boxes, see below |
+| 3 | Agree to be shown publicly | Yes | Clear text and a tick box, never pre-ticked |
+| 4 | Weekly closing days | Yes | Seven day buttons and "Open every day". Suggest the days when every staff member is off; the owner confirms |
+| 5 | Logo | No | Initials are shown if missing |
+| 6 | Short description | No | 300 characters |
+| 7 | Good to know | No | Tick boxes, see below |
 
 Then: **Preview**, showing exactly what customers will see, and **Send for approval**.
 
@@ -149,11 +151,13 @@ Already there: `latitude`, `longitude`, address lines, `city`, `state_id`, `post
 
 ### `branch_listings`: new table, one row per branch
 
-`branch_id` (unique), `status`, `public_whatsapp`, `description`, `audience`, `facilities`, `payment_methods`, `languages`, `consent_at`, `consent_by`, `consent_version`, `submitted_at`, `reviewed_at`, `reviewed_by`, `review_reasons`, `review_note`, `published_at`, `needs_recheck`
+`branch_id` (unique), `status`, `description`, `audience`, `facilities`, `payment_methods`, `languages`, `consent_at`, `consent_by`, `consent_version`, `submitted_at`, `reviewed_at`, `reviewed_by`, `review_reasons`, `review_note`, `published_at`, `needs_recheck`
+
+`paused_by` (`owner` or `remaken`) decides who may resume.
 
 ### `branch_photos`: new table
 
-`branch_id`, `path`, `type` (shopfront, inside, work), `sort_order`, `is_cover`
+`branch_id`, `path`, `is_cover`
 
 ### `services`: new column
 
@@ -175,17 +179,16 @@ Add "Wellness Centre", and check that the live database has the other eight type
 | Waiting | In the review list | Approve or ask for changes |
 | Needs changes | Owner sees the reasons | Owner submits again |
 | Live | Visible to customers | Pause |
-| Paused | Hidden by the owner or Remaken | Resume |
+| Paused | Hidden by the owner or Remaken | Resume. The owner cannot undo a pause by Remaken |
 
 A shop is visible only if its listing is Live **and** its business and branch are both active.
 
-**Review screen (super admin):** list of waiting shops, oldest first; photos, map pin, services, prices and contact number; Approve, or Ask for changes with ready-made reasons:
+**Review screen (super admin):** list of waiting shops, oldest first; photos, map pin, services and prices; Approve, or Ask for changes with ready-made reasons:
 
 - Photo is unclear or not of the shop
 - Location looks wrong
 - Shop name is not suitable
 - Prices look wrong
-- We could not reach the WhatsApp number
 - We need a licence or registration document
 
 **Changes after approval:** prices, hours and description update at once. A new name, new photos or a moved pin stay visible but mark the shop for another check.
@@ -196,7 +199,7 @@ A shop is visible only if its listing is Live **and** its business and branch ar
 
 ## 8. Privacy and security: fix before launch
 
-Items 1 to 4 are fixed in the backend and covered by `tests/Feature/BranchSafetyTest.php`. Items 5 and 6 belong to phase 4.
+Items 1 to 4 are fixed in the backend and covered by `tests/Feature/BranchSafetyTest.php`. Items 5 and 6 are built with the listing page (`BranchListingTest.php`); the consent wording still needs a PDPA check.
 
 1. **Branch access (fixed).** Only the owner, a super admin or active staff with `can_edit_branches` can add or change a branch. Only people who belong to the business can view its branch list.
 2. **Travelling owners' home addresses (fixed).** Customers get the city only, in coupons, visits and points history. New customer-facing APIs must use `BusinessBranch::hidesAddress()` too.
@@ -225,9 +228,9 @@ Items 1 to 4 are fixed in the backend and covered by `tests/Feature/BranchSafety
 | `PUT /business-onboarding/{id}/services` | Save `standard_key` |
 | `GET`, `PUT /branches/{id}/listing` | New: read and save listing details and closing days |
 | `POST /branches/{id}/listing/submit`, `/pause`, `/resume` | New |
-| `POST`, `PATCH`, `DELETE /branches/{id}/photos` | New: add, reorder and remove |
-| `GET /admin/listings` | New: review list |
-| `POST /admin/listings/{id}/approve`, `/request-changes`, `/pause` | New |
+| `POST /branches/{id}/listing/photos`, `DELETE .../{photoId}`, `PUT .../{photoId}/cover` | New: add, remove and choose the banner |
+| `GET /admin/super-admin/listings`, `/{id}` | New: review list and details |
+| `POST /admin/super-admin/listings/{id}/approve`, `/request-changes`, `/pause`, `/resume` | New |
 
 `PUT /branches/{id}` must keep the new location fields and closing days when an older mobile app version does not send them.
 
@@ -265,6 +268,5 @@ First targets to test: 80% of owners finish setup, and half of those send their 
 ## 13. Still to decide
 
 1. Who at Remaken will approve shops, and how quickly? Suggested promise: one working day.
-2. Is the customer WhatsApp number shown openly, or only behind a "WhatsApp" button? Suggested: button.
-3. Can every package be listed on the marketplace? Suggested: yes at launch, to build up the number of shops.
-4. What happens to a listing when the trial or subscription ends? Suggested: hide it after a 7-day grace period.
+2. Can every package be listed on the marketplace? Suggested: yes at launch, to build up the number of shops.
+3. What happens to a listing when the trial or subscription ends? Suggested: hide it after a 7-day grace period.

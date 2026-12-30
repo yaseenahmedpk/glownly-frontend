@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
 import AppIcon from './common/AppIcon.vue'
 import malFlag from '../assets/images/mal-flag.png'
@@ -11,6 +12,9 @@ import { useAuthStore } from '../stores/authStore'
 import { useLanguageStore } from '../stores/languageStore'
 import { getEcho } from '../services/echo'
 import { getNotifications, markAsRead, markAllAsRead } from '../services/notificationService'
+import { notificationContent, useUserNotifications } from '../helpers/userNotifications'
+import { useToast } from '../helpers/useToast'
+import { dateLocale } from '../helpers/staffSelf'
 
 const LANGUAGES = [
     { code: 'en', short: 'EN', name: 'English', flag: usaFlag },
@@ -20,6 +24,9 @@ const LANGUAGES = [
 
 const ui = useUiStore()
 const route = useRoute()
+const router = useRouter()
+const { t } = useI18n()
+const { toast } = useToast()
 const authStore = useAuthStore()
 const languageStore = useLanguageStore()
 const { user, company } = storeToRefs(authStore)
@@ -29,12 +36,16 @@ const root = ref(null)
 const openMenu = ref(null)
 const notifications = ref([])
 const selectedNotification = ref(null)
+const notificationItems = computed(() => notifications.value.map((item) => ({ ...item, ...notificationContent(item, t) })))
 
 const companyName = computed(() => company.value?.name || company.value?.business_name || '')
 const currentLanguage = computed(() => LANGUAGES.find((language) => language.code === locale.value) || LANGUAGES[0])
 const initials = computed(() => (user.value?.full_name || '')
     .split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word.charAt(0).toUpperCase()).join('') || '?')
 
+const formatTime = (value) => new Date(value).toLocaleString(locale.value === 'zh' ? 'zh-CN' : dateLocale(locale.value), {
+    dateStyle: 'medium', timeStyle: 'short',
+})
 const toggle = (menu) => {
     openMenu.value = openMenu.value === menu ? null : menu
 }
@@ -60,7 +71,8 @@ const loadNotifications = async () => {
 }
 
 const openNotification = async (notification) => {
-    selectedNotification.value = notification
+    if (notification.to) router.push(notification.to)
+    else selectedNotification.value = notification
     closeMenu()
     try {
         await markAsRead(notification.id, notification.type)
@@ -82,6 +94,13 @@ const readAll = async () => {
 const addNotification = (notification) => {
     notifications.value.unshift(notification)
 }
+
+useUserNotifications((notification) => {
+    if (notifications.value.some((item) => item.id === notification.id && item.type === notification.type)) return
+    addNotification(notification)
+    const { summary, tone } = notificationContent(notification, t)
+    if (summary) toast(summary, tone, 6000)
+})
 
 watch(() => notifications.value.length, (count) => {
     ui.unreadNotifications = count
@@ -113,13 +132,13 @@ onUnmounted(() => {
                 </button>
             </div>
             <div class="rm-notifications">
-                <button v-for="notification in notifications" :key="notification.id" type="button"
+                <button v-for="notification in notificationItems" :key="`${notification.type}-${notification.id}`" type="button"
                     @click="openNotification(notification)">
                     <span class="rm-notification-icon"><AppIcon name="bell" :size="16" /></span>
                     <span>
                         <strong>{{ notification.title }}</strong>
                         <span>{{ notification.message }}</span>
-                        <small v-if="notification.created_at">{{ notification.created_at }}</small>
+                        <small v-if="notification.created_at">{{ formatTime(notification.created_at) }}</small>
                     </span>
                 </button>
                 <p v-if="!notifications.length" class="rm-menu-empty">{{ $t('no_notifications') }}</p>
@@ -182,7 +201,7 @@ onUnmounted(() => {
                 <div>
                     <h3>{{ selectedNotification.title }}</h3>
                     <p>{{ selectedNotification.message }}</p>
-                    <small>{{ selectedNotification.created_at }}</small>
+                    <small v-if="selectedNotification.created_at">{{ formatTime(selectedNotification.created_at) }}</small>
                     <button type="button" class="btn btn-primary" @click="selectedNotification = null">
                         {{ $t('close') }}
                     </button>

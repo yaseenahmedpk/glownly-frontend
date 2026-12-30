@@ -4,9 +4,12 @@ import 'vue3-easy-data-table/dist/style.css';
 import { ref, computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Modal } from 'bootstrap';
+import ListingStatus from '../listing/ListingStatus.vue';
 import { updateQrCode } from '../../services/branchService';
+import { useAuthStore } from '../../stores/authStore';
 
 const { t } = useI18n();
+const authStore = useAuthStore();
 
 const qrModal = ref(null);
 const modalInstance = ref(null);
@@ -77,10 +80,12 @@ const headers = computed(() => {
     return [
         { text: t('id'), value: 'id', sortable: true },
         { text: t('name'), value: 'name', sortable: true },
-        { text: t('business_name'), value: 'business_name', sortable: true },
+        // Only super admins see branches of more than one business.
+        ...(authStore.isSuperAdmin ? [{ text: t('business_name'), value: 'business_name', sortable: true }] : []),
         { text: t('code'), value: 'code', sortable: true },
         { text: t('city'), value: 'city', sortable: true },
-        { text: t('action'), value: 'action', sortable: false },
+        { text: t('bl_marketplace'), value: 'marketplace', sortable: false },
+        { text: t('action'), value: 'action', sortable: false, width: 140 },
     ];
 });
 
@@ -115,6 +120,13 @@ const actionsSlot = (item) => {
         </template>
         <template #item-business_name="item">
             <span>{{ item.business?.business_name || '-' }}</span>
+        </template>
+        <template #item-marketplace="item">
+            <RouterLink :to="{ name: 'BranchListing', params: { id: item.id } }" class="branch-listing-link"
+                :aria-label="`${$t('bl_title')}: ${item.name}`" :title="$t('bl_title')">
+                <ListingStatus v-if="item.listing" :status="item.listing.status" />
+                <span class="branch-listing-text">{{ $t(item.listing ? 'view' : 'bl_set_up') }}</span>
+            </RouterLink>
         </template>
         <template #item-action="item">
             <div class="rm-actions">
@@ -179,3 +191,23 @@ const actionsSlot = (item) => {
         </div>
     </div>
 </template>
+<style scoped>
+.branch-listing-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    color: #74509a;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.branch-listing-text {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.branch-listing-link:hover {
+    color: #553a73;
+}
+</style>

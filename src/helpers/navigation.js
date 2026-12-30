@@ -5,7 +5,7 @@ import { STAFF_PAGES, ownStaffMember, usesStaffDashboard } from "./staffSelf";
 // `needs`: every permission listed is required, as on the API.
 // `routes`: route names that highlight the item.
 const DASHBOARD = { to: "/dashboard", label: "dashboard", icon: "dashboard", needs: ["can_access_owner_dashboard"], routes: ["DashboardHome"] };
-const BRANCHES = { to: "/branches", label: "branches", icon: "branches", needs: ["can_access_owner_dashboard"], routes: ["Branches"] };
+const BRANCHES = { to: "/branches", label: "branches", icon: "branches", needs: ["can_access_owner_dashboard"], routes: ["Branches", "BranchListing"] };
 const STAFF = { to: "/staff", label: "staff", icon: "staff", needs: ["can_access_employees"], routes: ["Staff"] };
 const ATTENDANCE_REPORT = { to: "/attendance-report", label: "attendance", icon: "clock", needs: ["can_access_reports", "can_access_attendance_report"], routes: ["AttendanceReport"] };
 const PAYROLL_REPORT = { to: "/payroll-report", label: "payroll", icon: "payroll", needs: ["can_access_reports", "can_access_staff_payroll_report"], routes: ["PayrollReport"] };
@@ -30,6 +30,7 @@ const ALL_BUSINESSES = [
   { to: "/businesses", label: "businesses", needs: ["can_access_business"], routes: ["Businesses", "BusinessDetails"] },
   BRANCHES,
   STAFF,
+  { to: "/listings", label: "lr_title", needs: [], routes: ["ListingReviews", "ListingReviewDetails"] },
   { to: "/packages", label: "pk_packages", needs: [], routes: ["Packages"] },
   { to: "/package-features", label: "pk_features", needs: [], routes: ["PackageFeatures"] },
 ];

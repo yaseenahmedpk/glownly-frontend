@@ -14,6 +14,7 @@ import { getEcho, initEcho } from '../../services/echo'
 import { CHAT_NOTIFICATION_EVENT, userChannel } from '../../services/chatRealtime'
 import { WHATSAPP_EVENTS, WHATSAPP_INBOX_CHANNEL } from '../../services/whatsAppInboxService'
 import { CONTACT_MESSAGE_EVENTS, CONTACT_MESSAGES_CHANNEL } from '../../services/contactMessageService'
+import { isListingNotification, notificationContent, notificationData, useUserNotifications } from '../../helpers/userNotifications'
 
 const { t } = useI18n()
 const authStore = useAuthStore()
@@ -57,6 +58,12 @@ const onSystemNotification = (notification) => {
         to: '/dashboard',
     })
 }
+
+useUserNotifications((notification) => {
+    if (!isListingNotification(notification)) return
+    const { title, message, to } = notificationContent(notification, t)
+    desktop.notify('listing', { title, body: message, tag: `listing-${notificationData(notification).branch_id}`, to })
+})
 
 let listeners = []
 

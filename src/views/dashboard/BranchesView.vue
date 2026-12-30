@@ -10,6 +10,7 @@ import { useI18n } from 'vue-i18n'
 import { Modal } from "bootstrap"
 import { useAuthStore } from '../../stores/authStore'
 import { useToast } from '../../helpers/useToast'
+import { isListingNotification, useUserNotifications } from '../../helpers/userNotifications'
 
 const { t } = useI18n();
 const loading = ref(false);
@@ -168,6 +169,10 @@ onMounted(() => {
     generateTimeOptions();
     fetchBranches();
     if (isSuperAdmin.value) fetchBusinessOptions();
+});
+
+useUserNotifications((notification) => {
+    if (isListingNotification(notification)) fetchBranches();
 });
 
 const openModal = async () => {
@@ -726,6 +731,11 @@ const getShiftLabel = (shiftNumber) => {
 .branch-filter-item {
     min-width: 240px;
     flex: 1 1 240px;
+}
+.branch-filters .form-control,
+.branch-filters .form-select {
+    height: 46px !important;
+    margin: 0;
 }
 .branch-filters .form-control {
     border: 1.5px solid #E5E7EB !important;

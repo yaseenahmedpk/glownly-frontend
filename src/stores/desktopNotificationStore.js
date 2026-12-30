@@ -2,12 +2,13 @@ import { defineStore } from "pinia";
 import router from "../router";
 import { useAuthStore } from "./authStore";
 import { hasPermission } from "../helpers/authHelper";
+import { ownStaffMember } from "../helpers/staffSelf";
 
 /**
  * Desktop (browser) notifications: a choice of this browser, so it is kept in
  * localStorage per signed-in user, next to the browser's own permission.
  */
-export const DESKTOP_CATEGORIES = ["chat", "whatsapp", "contact", "system"];
+export const DESKTOP_CATEGORIES = ["chat", "whatsapp", "contact", "listing", "system"];
 
 /** Only support agents have the chat page on the web. */
 export const canUseSupportChat = () => hasPermission("can_access_support_chat") && hasPermission("can_give_support");
@@ -17,6 +18,8 @@ export const availableCategories = () =>
   DESKTOP_CATEGORIES.filter((category) => {
     if (category === "chat") return canUseSupportChat();
     if (category === "whatsapp" || category === "contact") return useAuthStore().isSuperAdmin;
+    // Owners and staff with this permission hear about decisions, super admins about listings to review.
+    if (category === "listing") return !ownStaffMember() || hasPermission("can_receive_listing_notification");
     return true;
   });
 

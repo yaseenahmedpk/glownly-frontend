@@ -79,6 +79,13 @@ const routes = [
           name: "Branches",
           component: () => import("../views/dashboard/BranchesView.vue"),
         },
+        {
+          // The API checks who may manage the branch.
+          path: "/branches/:id(\\d+)/marketplace",
+          name: "BranchListing",
+          component: () => import("../views/dashboard/BranchListingView.vue"),
+          meta: { requiresAuth: true },
+        },
        {
           path: "/staff",
           name: "Staff",
@@ -242,6 +249,19 @@ const routes = [
              path: "/businesses/:id(\\d+)",
              name: "BusinessDetails",
              component: () => import("../views/dashboard/admin/BusinessDetailsView.vue"),
+             props: true,
+             meta: { requiresAuth: true, superAdmin: true },
+          },
+          {
+             path: "/listings",
+             name: "ListingReviews",
+             component: () => import("../views/dashboard/admin/ListingReviewsView.vue"),
+             meta: { requiresAuth: true, superAdmin: true },
+          },
+          {
+             path: "/listings/:id(\\d+)",
+             name: "ListingReviewDetails",
+             component: () => import("../views/dashboard/admin/ListingReviewDetailsView.vue"),
              props: true,
              meta: { requiresAuth: true, superAdmin: true },
           },
