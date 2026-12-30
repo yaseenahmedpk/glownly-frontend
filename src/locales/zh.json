@@ -1977,5 +1977,14 @@
     "svc_saved": "服务已保存",
     "svc_no_price": "未定价",
     "svc_search": "按名称或类别搜索",
+    "svc_filter_all_categories": "所有类别",
+    "svc_filter_any_price": "所有价格",
+    "svc_filter_price_up_to": "RM {max} 及以下",
+    "svc_filter_price_between": "RM {min} 以上至 RM {max}",
+    "svc_filter_price_over": "RM {min} 以上",
+    "svc_filter_any_duration": "所有时长",
+    "svc_filter_duration_up_to": "{max} 分钟及以内",
+    "svc_filter_duration_between": "{min} 分钟以上至 {max} 分钟",
+    "svc_filter_duration_over": "{min} 分钟以上",
     "svc_name_taken": "此类别中已有同名服务。"
 }

@@ -1986,5 +1986,14 @@
     "svc_saved": "Perkhidmatan disimpan",
     "svc_no_price": "Tiada harga",
     "svc_search": "Cari mengikut nama atau kategori",
+    "svc_filter_all_categories": "Semua kategori",
+    "svc_filter_any_price": "Semua harga",
+    "svc_filter_price_up_to": "Hingga RM {max}",
+    "svc_filter_price_between": "Melebihi RM {min} hingga RM {max}",
+    "svc_filter_price_over": "Melebihi RM {min}",
+    "svc_filter_any_duration": "Semua tempoh",
+    "svc_filter_duration_up_to": "Hingga {max} minit",
+    "svc_filter_duration_between": "Melebihi {min} hingga {max} minit",
+    "svc_filter_duration_over": "Melebihi {min} minit",
     "svc_name_taken": "Kategori ini sudah mempunyai perkhidmatan dengan nama ini."
 }
