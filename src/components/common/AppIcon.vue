@@ -34,6 +34,9 @@ const paths = {
     schedule: 'M4 6h3M4 12h3M4 18h3M10 6h10M10 12h7M10 18h9',
     scan: 'M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16',
     briefcase: 'M4 8h16v11H4zM9 8V5h6v3M4 13h16M12 12v2',
+    scissors: 'M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8.100 8.100 20 20M20 4 8.100 15.900',
+    plus: 'M12 5v14M5 12h14',
+    minus: 'M5 12h14',
     check: 'm5 12.500 4.500 4.500L19 7.500',
 }
 </script>

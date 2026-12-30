@@ -16,6 +16,8 @@ The project uses [Kilo](https://kilo.ai/) as its AI-powered software engineering
 6. **Broadcasting**: Use the shared Echo instance from `src/services/echo.js`; clean up listeners in `onUnmounted`.
 7. **No Console Logs**: Remove debug `console.log` statements before completing a task.
 8. **Component Imports**: Use the package's documented import style for third-party UI components (e.g., `@vuepic/vue-datepicker`). Do not change the import style without verifying the installed package version supports it.
+9. **Customer Jobs**: Same rules as the shop app. `useServiceCart.js` is the one cart for a customer's bill (scan page, phone number, `JobCloseDialog`): at least one service is required, but a branch without services or a failed load falls back to a typed amount and never blocks a job. While a job runs, changes are saved to `/customer-job-services`; call `pause()` before closing the job. `JobCloseDialog` without a `cart` loads the job's saved services itself.
+10. **Active Jobs**: `HomeView.vue` shows `active_jobs` of `/business-dashboard/{id}` (every open job of the business or chosen branch) and refreshes on the private channel `business-jobs.{businessId}` (`customer.job.started|completed|cancelled`).
 
 ## Maintenance
 

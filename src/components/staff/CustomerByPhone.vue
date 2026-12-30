@@ -1,25 +1,37 @@
 <script setup>
-import { ref, watch } from 'vue'
+import { nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import BillServices from './BillServices.vue'
+import { useBillAmount } from './useServiceCart'
 import { findCustomerByPhone, savePendingVisit } from '../../services/staffSelfService'
 import { handleApiError } from '../../helpers/handleApiError'
 import { formatMoney } from '../../helpers/staffSelf'
 
 /** Customers without a QR code: registered ones go on as if scanned, others get their visit saved to the number. */
-const props = defineProps({ branchId: { type: Number, default: null } })
+const props = defineProps({
+    branchId: { type: Number, default: null },
+    /** The services of the visit (useServiceCart), already loaded for the branch. */
+    cart: { type: Object, required: true },
+})
 const emit = defineEmits(['registered', 'saved'])
 const { t, locale } = useI18n()
 
 const countryCode = ref('+60')
 const mobile = ref('')
 const found = ref(null)
-const amount = ref('')
+const { amount, adjustment } = useBillAmount(props.cart)
+const picking = ref(false)
 const busy = ref(false)
 const formError = ref('')
 // Sent with the visit, so that a repeated request is not saved twice.
 let reference = ''
 
-watch([countryCode, mobile], () => { found.value = null })
+// Another number is another customer.
+watch([countryCode, mobile], () => {
+    found.value = null
+    props.cart.clear()
+    amount.value = ''
+})
 watch([countryCode, mobile, amount], () => { formError.value = '' })
 
 const number = () => ({ country_code: countryCode.value.trim(), mobile_number: mobile.value.trim() })
@@ -53,10 +65,17 @@ const find = () => {
         }
         found.value = data
         reference = crypto.randomUUID()
+        await nextTick()
+        picking.value = props.cart.options.length > 0 && props.cart.needsService
     })
 }
 
 const save = () => {
+    if (props.cart.needsService) {
+        formError.value = t('sv_required')
+        picking.value = props.cart.options.length > 0
+        return
+    }
     if (!(Number(amount.value) > 0)) {
         formError.value = t('sf_amount_invalid')
         return
@@ -64,6 +83,7 @@ const save = () => {
     run(async () => {
         const { data } = (await savePendingVisit({
             ...number(), branch_id: props.branchId, amount: Number(amount.value), client_reference: reference,
+            services: props.cart.payload,
         })).data
         emit('saved', t('mg_visit_saved', {
             amount: formatMoney(data.visit.final_amount, locale.value), points: data.visit.points_earned ?? 0,
@@ -89,15 +109,20 @@ const save = () => {
             <p class="sf-hint">
                 {{ $t(found.status === 'pending' ? 'mg_phone_pending' : 'mg_phone_new') }}
             </p>
+            <BillServices v-model:picking="picking" :cart="cart" :disabled="busy" />
             <div class="sf-field">
                 <label for="sf-visit-amount">{{ $t('sf_bill_amount') }} (RM)</label>
                 <input id="sf-visit-amount" v-model="amount" type="number" inputmode="decimal" min="0.01" step="0.01"
                     class="sf-control" />
+                <span v-if="cart.total" class="sf-sub">{{ $t('sv_amount_filled') }}</span>
+                <span v-if="adjustment" class="sf-sub">
+                    {{ $t('sv_adjustment') }}: {{ adjustment < 0 ? '−' : '+' }} {{ formatMoney(Math.abs(adjustment), locale) }}
+                </span>
             </div>
         </template>
         <p v-if="formError" class="sf-error" role="alert">{{ formError }}</p>
         <div class="sf-form-actions">
-            <button type="submit" class="btn btn-primary" :disabled="busy">
+            <button type="submit" class="btn btn-primary" :disabled="busy || (!!found && cart.status === 'loading')">
                 {{ $t(found ? 'mg_save_visit' : 'mg_find_customer') }}
             </button>
         </div>

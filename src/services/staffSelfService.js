@@ -110,13 +110,21 @@ export const markAttendance = (payload) =>
 
 export const getCustomer = (id) => API.get(`/v1/admin/customer/${id}`);
 
-export const startJob = (customerId, branchId) =>
+/** `services`: [{ service_id, quantity, price }] */
+export const startJob = (customerId, branchId, services) =>
   API.post("/v1/customer-start-job", {
     customer_id: customerId,
     branch_id: branchId,
     business_id: currentBusinessId(),
     staff_id: useAuthStore().user.id, // this endpoint wants the user, not the staff record
+    services,
   });
+
+export const getJob = (visitId) => API.get(`/v1/admin/customer-job-view/${visitId}`);
+
+/** Replaces all services of a running job. */
+export const saveJobServices = (visitId, services) =>
+  API.post("/v1/customer-job-services", { customer_visit_id: visitId, services });
 
 /** Tells whether a phone number belongs to a registered customer. */
 export const findCustomerByPhone = (payload) =>

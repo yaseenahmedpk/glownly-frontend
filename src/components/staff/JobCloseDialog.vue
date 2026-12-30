@@ -1,17 +1,21 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import BillServices from './BillServices.vue'
 import QrScanner from './QrScanner.vue'
 import StaffDialog from './StaffDialog.vue'
-import { cancelJob, checkCoupon, completeJob } from '../../services/staffSelfService'
+import { useBillAmount, useServiceCart } from './useServiceCart'
+import { cancelJob, checkCoupon, completeJob, getJob, saveJobServices } from '../../services/staffSelfService'
 import { hasPermission } from '../../helpers/authHelper'
 import { handleApiError } from '../../helpers/handleApiError'
-import { formatMoney, ownStaffMember } from '../../helpers/staffSelf'
+import { currentBusinessId, formatMoney, ownStaffMember } from '../../helpers/staffSelf'
 import { readScanCode } from '../../helpers/scanCode'
 
 const props = defineProps({
     /** { id, branch_id, customer_id, customerName } */
     job: { type: Object, required: true },
+    /** The cart filled while the job was running; without it the services saved on the job are loaded. */
+    cart: { type: Object, default: null },
 })
 const emit = defineEmits(['close', 'done'])
 const { t, locale } = useI18n()
@@ -25,16 +29,37 @@ const TITLES = { bill: 'sf_complete_job', coupon: 'sf_scan_coupon', cancel: 'sf_
 const canScanCoupon = hasPermission('can_scan_coupon_qr') && !!ownStaffMember()
 
 const step = ref('bill') // bill | coupon | cancel
-const amount = ref('')
 const coupon = ref(null)
+const couponRemoved = ref(false)
+const picking = ref(false)
 const reason = ref('')
 const busy = ref(false)
 const formError = ref('')
+
+const services = props.cart ?? useServiceCart()
+const { amount, adjustment } = useBillAmount(services)
+if (!props.cart) {
+    services.startSaving((items) => saveJobServices(props.job.id, items))
+    services.load({
+        businessId: props.job.business_id ?? currentBusinessId(),
+        branchId: props.job.branch_id,
+        loadSaved: async () => (await getJob(props.job.id)).data.data.services ?? [],
+    }).then(() => {
+        // Choosing the services is the first thing to do here.
+        if (step.value === 'bill' && !amount.value && !busy.value && services.options.length && services.needsService) picking.value = true
+    })
+}
 
 const bill = computed(() => Number(amount.value) || 0)
 const total = computed(() => coupon.value?.total ?? bill.value)
 
 watch([amount, reason, step], () => { formError.value = '' })
+// The discount was worked out for one bill amount.
+watch(amount, () => {
+    if (!coupon.value) return
+    coupon.value = null
+    couponRemoved.value = true
+})
 
 const scanCoupon = () => {
     if (!(bill.value > 0)) {
@@ -64,6 +89,7 @@ const applyCoupon = async (raw) => {
             discount: Number(data.discount),
             total: Number(data.final_amount),
         }
+        couponRemoved.value = false
         step.value = 'bill'
     } catch (err) {
         // 422: the code is not one of our coupons.
@@ -78,9 +104,12 @@ const send = async (request, message) => {
     busy.value = true
     formError.value = ''
     try {
+        await services.pause()
         await request()
+        services.stopSaving()
         emit('done', message)
     } catch (err) {
+        services.flush()
         formError.value = handleApiError(err, t).join(' ')
     } finally {
         busy.value = false
@@ -88,6 +117,11 @@ const send = async (request, message) => {
 }
 
 const complete = () => {
+    if (services.needsService) {
+        formError.value = t('sv_required')
+        picking.value = services.options.length > 0
+        return
+    }
     if (!(bill.value > 0)) {
         formError.value = t('sf_amount_invalid')
         return
@@ -98,6 +132,7 @@ const complete = () => {
         discount_amount: coupon.value?.discount ?? 0,
         final_amount: total.value,
         coupon_id: coupon.value?.id ?? null,
+        services: services.payload,
     }), t('sf_job_completed'))
 }
 
@@ -139,12 +174,15 @@ const cancel = () => {
         </form>
 
         <form v-else class="sf-form" novalidate @submit.prevent="complete">
+            <BillServices v-model:picking="picking" :cart="services" :disabled="busy" />
             <div class="sf-field">
                 <label for="sf-bill">{{ $t('sf_bill_amount') }} (RM)</label>
                 <!-- The discount was worked out for this bill: remove the coupon to change it. -->
                 <input id="sf-bill" v-model="amount" type="number" inputmode="decimal" min="0.01" step="0.01"
                     class="sf-control" :disabled="!!coupon" />
+                <span v-if="services.total && !coupon" class="sf-sub">{{ $t('sv_amount_filled') }}</span>
             </div>
+            <p v-if="couponRemoved" class="sf-error" role="alert">{{ $t('sv_coupon_removed') }}</p>
             <template v-if="canScanCoupon">
                 <div v-if="coupon" class="sf-hint sf-coupon">
                     <span>{{ $t('sf_coupon_applied', { title: coupon.title }) }}</span>
@@ -155,6 +193,10 @@ const cancel = () => {
                 </button>
             </template>
             <dl class="sf-rows">
+                <div v-if="adjustment">
+                    <dt>{{ $t('sv_adjustment') }}</dt>
+                    <dd>{{ adjustment < 0 ? '−' : '+' }} {{ formatMoney(Math.abs(adjustment), locale) }}</dd>
+                </div>
                 <div v-if="coupon">
                     <dt>{{ $t('sf_discount') }}</dt>
                     <dd>− {{ formatMoney(coupon.discount, locale) }}</dd>
@@ -169,7 +211,7 @@ const cancel = () => {
                 <button type="button" class="sf-link-danger mr-auto" :disabled="busy" @click="step = 'cancel'">
                     {{ $t('sf_cancel_job') }}
                 </button>
-                <button type="submit" class="btn btn-primary" :disabled="busy">{{ $t('sf_complete_job') }}</button>
+                <button type="submit" class="btn btn-primary" :disabled="busy || services.status === 'loading'">{{ $t('sf_complete_job') }}</button>
             </div>
         </form>
     </StaffDialog>

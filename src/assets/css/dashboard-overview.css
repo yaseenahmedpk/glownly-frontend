@@ -432,3 +432,113 @@
     flex-wrap: wrap;
   }
 }
+
+/* Jobs in progress: stands out from the white cards, as in the shop app. */
+.db-jobs {
+  margin-bottom: 16px;
+  padding: 16px 20px;
+  border-radius: 16px;
+  background: #00796b;
+  color: #fff;
+}
+
+.db-jobs.is-empty {
+  border: 1px solid #ebe6f0;
+  background: #fff;
+  color: #221b2b;
+}
+
+.db-jobs header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.db-jobs header > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.db-jobs h2 {
+  margin: 0;
+  color: inherit;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.db-jobs header p {
+  margin: 0;
+  font-size: 14px;
+}
+
+.db-jobs header > strong {
+  font-size: 30px;
+  line-height: 1;
+}
+
+.db-jobs-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.db-jobs.is-empty .db-jobs-icon {
+  background: #e0f2f0;
+  color: #00695c;
+}
+
+.db-jobs ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  gap: 10px;
+  max-height: 260px;
+  margin: 14px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.db-jobs li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #fff;
+  color: #221b2b;
+}
+
+.db-jobs li > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.db-jobs li strong,
+.db-jobs li small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.db-jobs li strong {
+  font-size: 14px;
+}
+
+.db-jobs li small {
+  color: #665e70;
+  font-size: 13px;
+}
+
+.db-jobs .btn {
+  flex: none;
+}
+
+.db-jobs .db-note {
+  margin-top: 10px;
+  color: inherit;
+}

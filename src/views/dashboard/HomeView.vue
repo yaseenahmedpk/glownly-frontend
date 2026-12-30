@@ -9,7 +9,9 @@ import { getBusinessDashboard } from '../../services/dashboardService'
 import { getBranches } from '../../services/branchService'
 import AppIcon from '../../components/common/AppIcon.vue'
 import ListingNotices from '../../components/listing/ListingNotices.vue'
+import JobCloseDialog from '../../components/staff/JobCloseDialog.vue'
 import ScanActions from '../../components/staff/ScanActions.vue'
+import ActiveJobs from '../../components/dashboard/ActiveJobs.vue'
 import EarningsChart from '../../components/dashboard/EarningsChart.vue'
 import AttendanceToday from '../../components/dashboard/AttendanceToday.vue'
 import AnnualLeaveCalendar from '../../components/dashboard/AnnualLeaveCalendar.vue'
@@ -29,19 +31,22 @@ const branches = ref([])
 const branchId = ref('')
 const days = ref(7)
 const selectedEvent = ref(null)
+const openedJob = ref(null)
 
 const businessId = computed(() => authStore.company?.id ?? null)
 const dateLocale = computed(() => (locale.value === 'ms' ? 'ms-MY' : 'en-GB'))
 
 // Only the answer to the latest question counts.
 let requestId = 0
-const load = async () => {
+/** `quiet`: refreshes what is already on screen and keeps it when that fails. */
+const load = async ({ quiet = false } = {}) => {
     const id = ++requestId
     if (!businessId.value) {
         loading.value = false
         return
     }
-    loading.value = true
+    quiet = quiet && !!data.value
+    loading.value = !quiet
     failed.value = false
     try {
         const params = { days: days.value }
@@ -49,12 +54,12 @@ const load = async () => {
         const response = await getBusinessDashboard(businessId.value, params)
         if (id === requestId) data.value = response.data.data
     } catch {
-        if (id === requestId) failed.value = true
+        if (id === requestId && !quiet) failed.value = true
     } finally {
         if (id === requestId) loading.value = false
     }
 }
-watch([days, branchId], load)
+watch([days, branchId], () => load())
 
 const loadBranches = async () => {
     if (!businessId.value) return
@@ -116,17 +121,58 @@ const handleAttendance = (payload) => {
     if (payload?.type === 'attendance_alert') load()
 }
 
+// Several changes at once are loaded together.
+let refreshTimer = null
+const startedJobs = new Set()
+const refreshJobs = () => {
+    clearTimeout(refreshTimer)
+    refreshTimer = setTimeout(async () => {
+        const started = [...startedJobs]
+        startedJobs.clear()
+        await load({ quiet: true })
+        const job = data.value?.active_jobs?.items.find(({ id }) => started.includes(id))
+        if (!job) return
+        toast(t('db_job_started', { staff: job.staff, customer: job.customer || t('db_guest'), branch: job.branch }), 'success', 5000)
+        playNotificationSound()
+    }, 400)
+}
+const JOB_EVENTS = {
+    '.customer.job.started': ({ payload }) => {
+        startedJobs.add(Number(payload.visit_id))
+        refreshJobs()
+    },
+    '.customer.job.completed': refreshJobs,
+    '.customer.job.cancelled': refreshJobs,
+}
+const jobClosed = (message) => {
+    openedJob.value = null
+    toast(message)
+    load({ quiet: true })
+}
+const onVisible = () => {
+    if (document.visibilityState === 'visible') load({ quiet: true })
+}
+
 let channel = null
+let jobsChannel = null
 onMounted(() => {
+    document.addEventListener('visibilitychange', onVisible)
     load()
     loadBranches()
     if (authStore.token && businessId.value) {
         channel = `attendance.${businessId.value}`
         initEcho(authStore.token)?.private(channel).listen('.attendance.notification', handleAttendance)
+        // Only people who see the figures of the business may listen to its jobs.
+        jobsChannel = `business-jobs.${businessId.value}`
+        const jobs = getEcho()?.private(jobsChannel)
+        Object.entries(JOB_EVENTS).forEach(([event, handler]) => jobs?.listen(event, handler))
     }
 })
 onUnmounted(() => {
+    document.removeEventListener('visibilitychange', onVisible)
+    clearTimeout(refreshTimer)
     if (channel) getEcho()?.leave(channel)
+    if (jobsChannel) getEcho()?.leave(jobsChannel)
 })
 </script>
 
@@ -149,13 +195,15 @@ onUnmounted(() => {
 
     <div v-if="failed" class="db-card db-empty mb-3" role="alert">
         <p>{{ $t('db_load_failed') }}</p>
-        <button type="button" class="btn btn-sm btn-outline-primary" @click="load">{{ $t('retry') }}</button>
+        <button type="button" class="btn btn-sm btn-outline-primary" @click="load()">{{ $t('retry') }}</button>
     </div>
     <div v-else-if="!data && loading" class="db-loading">
         <div class="spinner-border" role="status"><span class="sr-only">{{ $t('loading') }}</span></div>
     </div>
 
     <div v-if="data && !failed" class="db" :class="{ 'is-refreshing': loading }" :aria-busy="loading">
+        <ActiveJobs v-if="data.active_jobs" :jobs="data.active_jobs" :today="data.date" :show-branch="branches.length > 1"
+            @open="openedJob = { ...$event, business_id: businessId, customerName: $event.customer || $t('db_guest') }" />
         <div v-if="data.today" class="db-stats">
             <section class="db-card db-stat">
                 <h2>{{ $t('db_earnings_today') }}</h2>
@@ -259,6 +307,7 @@ onUnmounted(() => {
         </div>
     </div>
 
+    <JobCloseDialog v-if="openedJob" :job="openedJob" @close="openedJob = null; load({ quiet: true })" @done="jobClosed" />
     <AnnualLeaveCalendar @event-click="selectedEvent = $event" />
     <LeaveDetailsModal :event="selectedEvent" />
 </template>

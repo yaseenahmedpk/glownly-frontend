@@ -2,7 +2,7 @@
 import { onMounted, ref } from 'vue'
 import AppIcon from '../common/AppIcon.vue'
 
-defineProps({ title: { type: String, required: true } })
+defineProps({ title: { type: String, required: true }, wide: Boolean })
 const emit = defineEmits(['close'])
 const dialog = ref(null)
 
@@ -11,13 +11,13 @@ onMounted(() => dialog.value.showModal())
 </script>
 
 <template>
-    <dialog ref="dialog" class="sf-dialog" :aria-label="title" @close="emit('close')">
+    <dialog ref="dialog" class="sf-dialog" :class="{ 'is-wide': wide }" :aria-label="title" @close="emit('close')">
         <header>
             <h2>{{ title }}</h2>
             <button type="button" class="rm-icon-button" :aria-label="$t('close')" @click="dialog.close()">
                 <AppIcon name="close" />
             </button>
         </header>
-        <slot />
+        <slot :close="() => dialog.close()" />
     </dialog>
 </template>

@@ -724,3 +724,283 @@ a.sf-jobs:hover {
 .sf-checks .sf-switch {
   font-weight: 400;
 }
+
+/* Services on a job */
+.sf-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #5d3f7d;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.sf-scan.is-wide {
+  max-width: 1180px;
+}
+
+.sf-dialog.is-wide {
+  width: min(960px, calc(100vw - 32px));
+  padding-bottom: 0;
+}
+
+.sf-picker {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-width: 0;
+}
+
+.sf-services {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sf-services button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  height: 100%;
+  padding: 0 0 10px;
+  overflow: hidden;
+  border: 1px solid #ded7e6;
+  border-radius: 14px;
+  background: #fff;
+  color: #221b2b;
+  text-align: left;
+}
+
+.sf-services button:hover {
+  border-color: #74509a;
+}
+
+.sf-services button:focus-visible,
+.sf-quantity button:focus-visible {
+  outline: 3px solid rgba(116, 80, 154, 0.45);
+  outline-offset: 2px;
+}
+
+.sf-services button[aria-pressed="true"] {
+  border-color: #74509a;
+  background: #f6f1fb;
+  box-shadow: 0 0 0 1px #74509a;
+}
+
+.sf-service-picture {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: #f1eaf7;
+  color: #74509a;
+}
+
+.sf-service-picture img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sf-service-check {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #74509a;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.sf-service-name {
+  flex: 1;
+  width: 100%;
+  padding: 8px 12px 2px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.sf-services strong,
+.sf-services small {
+  padding: 0 12px;
+}
+
+.sf-services strong {
+  color: #5d3f7d;
+}
+
+.sf-services small {
+  color: #665e70;
+}
+
+.sf-cart ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sf-cart li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+}
+
+.sf-cart li + li {
+  border-top: 1px solid #f3eff7;
+}
+
+.sf-cart-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.sf-cart-name small {
+  display: block;
+  color: #665e70;
+  font-size: 13px;
+}
+
+.sf-quantity {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+.sf-quantity span {
+  min-width: 32px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.sf-quantity button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid #ded7e6;
+  border-radius: 10px;
+  background: #fff;
+  color: #5d3f7d;
+}
+
+.sf-bill-services {
+  display: grid;
+  gap: 10px;
+}
+
+.sf-bill-services h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.sf-bill-services p {
+  margin: 0;
+}
+
+.sf-picker-bar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 16px -24px 0;
+  padding: 14px 24px;
+  border-top: 1px solid #ebe6f0;
+  background: #fff;
+}
+
+.sf-picker-bar strong {
+  margin-left: auto;
+  font-size: 18px;
+}
+
+.sf-job-services {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  align-items: start;
+  gap: 24px;
+}
+
+/* The page hides what overflows, which would stop the cart from sticking. */
+.content-page:has(.sf-job-services) {
+  overflow: clip;
+}
+
+.sf-job-services aside {
+  position: sticky;
+  top: 90px;
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #ebe6f0;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.sf-job-services .sf-cart ul {
+  max-height: 40vh;
+  overflow-y: auto;
+}
+
+.sf-job-services .sf-form-actions {
+  flex-wrap: wrap;
+}
+
+.sf-job-services .sf-form-actions .btn {
+  flex: 1 1 auto;
+}
+
+.sf-cart-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sf-cart-total strong {
+  font-size: 22px;
+}
+
+@media (max-width: 991px) {
+  /* Not a grid: a sticky child cannot leave its own grid row. */
+  .sf-job-services {
+    display: block;
+  }
+
+  /* The cart and its buttons stay in reach under the pictures. */
+  .sf-job-services aside {
+    top: auto;
+    bottom: 8px;
+    margin-top: 16px;
+    box-shadow: 0 -4px 16px rgba(34, 27, 43, 0.12);
+  }
+
+  .sf-job-services .sf-cart ul {
+    max-height: 22vh;
+  }
+}
+
+@media (max-width: 575px) {
+  .sf-services {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
